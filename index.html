@@ -876,80 +876,44 @@ body.theme-light img[data-logo] {
 #p-admin-looms { max-width:720px; margin:0 auto; }
 #admin-looms-list { max-width:100%; }
 @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+/* ══ AJOUTS 2026-12 : mobile, modales, tableaux ══ */
+.scroll-x { overflow-x:auto; }
+.tbl { width:100%; border-collapse:collapse; }
+.modal-close { position:absolute; top:16px; right:16px; }
+.btn[disabled] { opacity:.6; pointer-events:none; }
+#menu-toggle, #nav-backdrop { display:none; }
+details summary::-webkit-details-marker { color:var(--muted2); }
+@media (max-width: 900px) {
+  .main { margin-left:0; padding:76px 18px 40px; }
+  .sidebar { transform:translateX(-105%); transition:transform .28s cubic-bezier(.4,0,.2,1); width:270px; }
+  body.nav-open .sidebar { transform:none; }
+  #menu-toggle { display:flex; position:fixed; top:14px; left:14px; z-index:120; width:44px; height:44px; align-items:center; justify-content:center;
+    border-radius:12px; border:1px solid var(--border); background:rgba(8,12,24,0.85); color:var(--white); backdrop-filter:blur(12px); cursor:pointer; }
+  body.theme-light #menu-toggle { background:rgba(255,255,255,0.9); color:#0d1630; }
+  body.nav-open #app { z-index:auto; }
+  body.nav-open #menu-toggle { left:auto; right:14px; }
+  body.nav-open #nav-backdrop { display:block; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:90; }
+  .grid-2 { grid-template-columns:minmax(0,1fr); }
+  .grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .grid-3 .stat-card { padding:14px 12px; }
+  .grid-3 .stat-num { font-size:26px; }
+  .grid-3 .stat-label { font-size:8px; letter-spacing:1px; }
+  .form-row.col2, .form-row.col3 { grid-template-columns:minmax(0,1fr); }
+  #admin-kpi-row, #closer-kpis { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  #p-dashboard > div[style*="grid-template-columns"], #p-admin-dash > div[style*="grid-template-columns:1fr 1fr"], #p-closer-dash > div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns:minmax(0,1fr) !important; }
+  .page-title { font-size:27px; }
+  .cal-cell { min-height:56px; padding:4px; border-radius:10px; }
+  .cal-ev { font-size:8px; padding:1px 3px; }
+  .cal-cells, .cal-labels { gap:4px !important; }
+  .login-box { width:calc(100vw - 32px); padding:32px 22px; }
+  #toast { left:16px; right:16px; bottom:16px; }
+  .modal { padding:24px 18px; }
+  .tbl th, .tbl td { padding:8px 6px; font-size:12.5px; }
+}
 </style>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-auth.js";
-    import { getDatabase, ref, set, get, onValue, child } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-database.js";
-
-    const app = initializeApp({
-      apiKey: "AIzaSyDxAIYaBrinNfTU5qfgSrFqpYYeKmwrA2I",
-      authDomain: "lenyofm-platform.firebaseapp.com",
-      projectId: "lenyofm-platform",
-      storageBucket: "lenyofm-platform.firebasestorage.app",
-      messagingSenderId: "689448677602",
-      appId: "1:689448677602:web:9126d1204f41530c452ebb"
-    });
-
-    const auth = getAuth(app);
-    const rtdb = getDatabase(app);
-    window._fbAuth = auth;
-    window._fbSignIn = (e,p) => signInWithEmailAndPassword(auth,e,p);
-    window._fbSignOut = () => signOut(auth);
-
-    // Realtime Database helpers
-    window._rtSet = (path, data) => set(ref(rtdb, path), data);
-    window._rtGet = (path) => get(child(ref(rtdb), path)).then(s => s.exists() ? s.val() : null);
-    window._rtListen = (path, cb) => onValue(ref(rtdb, path), snap => cb(snap.val()));
-
-    // Compat shims so existing code keeps working
-    window._fbSetDoc = (col, id, data) => window._rtSet(col + '/' + id, data);
-    window._fbGetDocs = async (col) => {
-      const val = await window._rtGet(col);
-      const docs = [];
-      if (val) Object.entries(val).forEach(([id, d]) => docs.push({ id, data: () => d }));
-      return { forEach: cb => docs.forEach(cb) };
-    };
-
-    // Safety timeout — hide loader after 4s no matter what
-    setTimeout(() => {
-      const loader = document.getElementById('page-loader');
-      if (loader && !loader.classList.contains('fade-out')) {
-        loader.classList.add('fade-out');
-        setTimeout(() => { if(loader) loader.style.display='none'; }, 600);
-        document.getElementById('login-screen')?.classList.remove('hidden');
-      }
-    }, 4000);
-
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          const data = await window._rtGet('users/' + user.uid);
-          if (data) {
-            CU = { id: user.uid, email: data.email||user.email, name: data.name||user.email,
-                   grade: data.grade||'starter', ca: data.ca||0,
-                   joinedAt: data.joinedAt||new Date().toISOString().split('T')[0],
-                   suspended: data.suspended||false, password: data.password||'' };
-            document.getElementById('login-screen')?.classList.add('hidden');
-            document.getElementById('page-loader')?.classList.add('hidden');
-            document.getElementById('app')?.classList.remove('hidden');
-            if (typeof initApp === 'function') initApp();
-          } else {
-            await signOut(auth);
-          }
-        } catch(e) { console.error('Auth error:', e); }
-      } else {
-        CU = null;
-        const loader = document.getElementById('page-loader');
-        if (loader) { loader.classList.add('fade-out'); setTimeout(()=>loader.style.display='none',600); }
-        document.getElementById('app')?.classList.add('hidden');
-        document.getElementById('login-screen')?.classList.remove('hidden');
-      }
-    });
-  </script>
-
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script type="module" src="app.js"></script>
 </head>
 <body class="theme-dark">
 <div id="page-loader">
@@ -1489,7 +1453,6 @@ body.theme-light img[data-logo] {
         <button class="btn btn-cyan" onclick="addEleve()">Créer le compte</button>
       </div>
       <div id="eleves-container"></div></div>
-    </div>
 
     <!-- ADMIN CONTENU -->
     <div id="p-admin-contenu" class="hidden" style="max-width:720px;margin:0 auto;">
@@ -1549,170 +1512,7 @@ body.theme-light img[data-logo] {
 
 <!-- TOAST -->
 <div id="toast"></div>
-
-<script>
-// ══ STORE ══
-const _s = {};
-const DB = {
-  get(k) {
-    return _s[k] ? JSON.parse(JSON.stringify(_s[k])) : null;
-  },
-  set(k, v) {
-    _s[k] = JSON.parse(JSON.stringify(v));
-    // Sync to Realtime Database
-    if (window._rtSet) {
-      window._rtSet('store/' + k, JSON.stringify(v))
-        .catch(e => console.warn('RTDB write:', k, e.message));
-    }
-  }
-};
-
-async function loadAllFromFirestore() {
-  if (!window._rtGet) return;
-  try {
-    // Load all store data
-    const store = await window._rtGet('store');
-    if (store) {
-      Object.entries(store).forEach(([k, v]) => {
-        try { _s[k] = typeof v === 'string' ? JSON.parse(v) : v; } catch(e) { _s[k] = v; }
-      });
-    }
-    // Load users
-    const usersObj = await window._rtGet('users');
-    if (usersObj) {
-      const users = Object.entries(usersObj).map(([id, d]) => ({ ...d, id }));
-      _s['users'] = users;
-      console.log('✅ Realtime DB loaded. Users:', users.length);
-    } else {
-      console.log('✅ Realtime DB loaded. No users yet.');
-    }
-  } catch(e) {
-    console.warn('Realtime DB load error:', e.message);
-  }
-}
-
-// ══ SEED DATA ══
-function seed() {
-  // Seule la data admin est pré-chargée — les vrais élèves sont créés via le panneau admin
-  const existing = DB.get('users');
-  if (existing && existing.length > 0) return; // Ne pas écraser si déjà des users
-  DB.set('users', []);
-  DB.set('calls', []);
-  DB.set('redifs', []);
-  DB.set('sop', []);
-  DB.set('looms', []);
-  DB.set('payments', []);
-  DB.set('notifications', []);
-  DB.set('todos', []);
-  DB.set('metrics', []);
-}
-
-// ══ AUTH ══
-let CU = null; // current user
-const GL = {admin:99, elite:3, pro:2, starter:1};
-const GLABEL = {admin:'Admin', closer:'Closer', elite:'Elite — 8k', pro:'Pro — 3k', starter:'Starter — 1k'};
-const GCOL = {admin:'var(--red)', closer:'#ff8c00', elite:'var(--gold)', pro:'var(--cyan)', starter:'var(--purple)'};
-
-function quickLogin(grade) {
-  const map = {admin:'lcrleny@gmail.com', closer:'closer@lenyofm.com', elite:'thomas@test.com', pro:'lucas@test.com', starter:'maxime@test.com'};
-  const pmap = {admin:'admin2026', closer:'closer2026', elite:'test123', pro:'test123', starter:'test123'};
-  loginWith(map[grade], pmap[grade]);
-}
-
-
-async function createAdminAccount() {
-  if (!window._fbAuth) { alert('Firebase non chargé'); return; }
-  const { createUserWithEmailAndPassword, signOut } = await import('https://www.gstatic.com/firebasejs/11.8.1/firebase-auth.js');
-  try {
-    const cred = await createUserWithEmailAndPassword(window._fbAuth, 'lcrleny@gmail.com', 'admin2026');
-    await window._fbSetDoc('users', cred.user.uid, {
-      id: cred.user.uid, name: 'Leny', email: 'lcrleny@gmail.com',
-      grade: 'admin', ca: 0, joinedAt: new Date().toISOString().split('T')[0],
-      suspended: false, password: 'admin2026'
-    });
-    await signOut(window._fbAuth);
-    alert('✅ Compte admin créé ! Connecte-toi avec lcrleny@gmail.com / admin2026');
-  } catch(e) {
-    if (e.code === 'auth/email-already-in-use') {
-      alert('Ce compte existe déjà — connecte-toi directement avec lcrleny@gmail.com / admin2026');
-    } else {
-      alert('Erreur: ' + (e.message || e.code));
-    }
-  }
-}
-
-
-async function forgotPassword() {
-  const email = document.getElementById('login-email')?.value.trim();
-  if (!email) {
-    const err = document.getElementById('login-error');
-    if (err) err.textContent = 'Entre ton email d\'abord';
-    return;
-  }
-  try {
-    const { sendPasswordResetEmail } = await import('https://www.gstatic.com/firebasejs/11.8.1/firebase-auth.js');
-    await sendPasswordResetEmail(window._fbAuth, email);
-    const err = document.getElementById('login-error');
-    if (err) { err.style.color = 'var(--green)'; err.textContent = '✅ Email de réinitialisation envoyé — vérifie ta boîte mail'; }
-  } catch(e) {
-    const err = document.getElementById('login-error');
-    if (err) err.textContent = 'Email introuvable';
-  }
-}
-
-function loginWith(email, pass) {
-  const btn = document.querySelector('.login-box .btn-cyan');
-  const err = document.getElementById('login-error');
-  if (!email || !pass) { if(err) err.textContent = 'Remplis tous les champs'; return; }
-  if (err) err.textContent = '';
-
-  // HARDCODED ADMIN - always works
-  const ACCOUNTS = [
-    { id:'admin_leny', email:'lcrleny@gmail.com', password:'test143', name:'Leny', grade:'admin', ca:0, joinedAt:'2026-06-10', suspended:false }
-  ];
-
-  // Check hardcoded accounts first
-  const found = ACCOUNTS.find(a => a.email === email && a.password === pass);
-  if (found) {
-    CU = found;
-    document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    initApp();
-    return;
-  }
-
-  // Check DB users (created via admin panel)
-  const dbUsers = DB.get('users') || [];
-  const dbUser = dbUsers.find(u => u.email === email && u.password === pass);
-  if (dbUser) {
-    CU = { ...dbUser, grade: (dbUser.grade||'starter').toLowerCase(), ca: parseInt(dbUser.ca)||0 };
-    document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    initApp();
-    return;
-  }
-
-  // Try Firebase REST
-  fetch('https://lenyofm-platform-default-rtdb.europe-west1.firebasedatabase.app/users.json')
-    .then(r => r.json())
-    .then(data => {
-      if (data && typeof data === 'object') {
-        const users = Object.entries(data).map(([id,d]) => ({...d, id}));
-        const u = users.find(x => x.email === email && x.password === pass);
-        if (u) {
-          CU = { ...u, grade: (u.grade||'starter').toLowerCase(), ca: parseInt(u.ca)||0 };
-          document.getElementById('login-screen').classList.add('hidden');
-          document.getElementById('app').classList.remove('hidden');
-          initApp();
-        } else {
-          if(err) err.textContent = 'Email ou mot de passe incorrect';
-        }
-      } else {
-        if(err) err.textContent = 'Email ou mot de passe incorrect';
-      }
-    })
-    .catch(() => {
-      if(err) err.textContent = 'Email ou mot de passe incorrect';
-    });
-}
-
+<button id="menu-toggle" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+<div id="nav-backdrop"></div>
+</body>
+</html>
