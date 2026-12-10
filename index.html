@@ -160,9 +160,19 @@
 
     <!-- DASHBOARD -->
     <div id="p-dashboard" class="hidden">
-      <div class="page-eyebrow">Bienvenue</div>
       <div class="page-title" id="dash-title"></div>
       <div class="page-desc" id="dash-desc"></div>
+      <section class="hero">
+        <div class="hero-label">Ton CA mensuel</div>
+        <div class="hero-num" id="hero-ca">—</div>
+        <div class="hero-delta" id="hero-delta"></div>
+        <div class="quick-actions">
+          <button class="qa" onclick="openMetricModal()"><span class="qa-ic"><i data-lucide="pencil-line"></i></span><span>Mes chiffres</span></button>
+          <button class="qa" onclick="document.getElementById('todo-input').focus()"><span class="qa-ic"><i data-lucide="plus"></i></span><span>Tâche</span></button>
+          <button class="qa" onclick="nav('looms')"><span class="qa-ic"><i data-lucide="message-circle"></i></span><span>Question</span></button>
+          <button class="qa" onclick="nav('wins')"><span class="qa-ic"><i data-lucide="trophy"></i></span><span>Victoire</span></button>
+        </div>
+      </section>
       <div class="grid-3">
         <div class="stat-card"><div class="stat-num" id="s-videos">0</div><div class="stat-label">Redifs dispo</div></div>
         <div class="stat-card"><div class="stat-num" id="s-calls">0</div><div class="stat-label">Calls à venir</div></div>

@@ -415,3 +415,131 @@ details > summary::-webkit-details-marker { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 body:has(#app.hidden) #menu-toggle { display: none !important; }
+
+/* ═══════ V2 — inspirée Notion / Revolut / Whop ═══════ */
+:root { --radius: 12px; }
+body { font-size: 15px; letter-spacing: -0.005em; }
+
+/* Menu compact façon Notion/Whop */
+.sidebar { width: 236px; }
+.main { margin-left: 236px; padding: 56px 64px 96px; }
+.main > div { max-width: 920px; }
+.sidebar-top { padding: 20px 18px 10px; }
+.sidebar-top .brand-logo { height: 26px; }
+.user-badge { margin: 4px 10px 8px; padding: 8px 10px; border: 0; flex-direction: row; align-items: center; justify-content: space-between; border-radius: 8px; }
+.user-badge:hover { background: rgba(214,221,230,.04); }
+.user-name { font-size: 13px; font-weight: 500; color: var(--silver); }
+.sidebar-nav { padding: 4px 10px 12px; }
+.nav-section { font-size: 12px; padding: 18px 10px 4px; color: var(--muted-2); }
+.nav-item { padding: 6px 10px; border-radius: 7px; font-size: 14px; border: 0; color: var(--muted); }
+.nav-item.active { background: rgba(214,221,230,.08); color: var(--white); border: 0; }
+.nav-icon svg, .nav-icon i { width: 16px; height: 16px; }
+.notif-badge { background: rgba(214,221,230,.14); color: var(--white); height: 18px; min-width: 18px; font-size: 11px; }
+.sidebar-footer { border-top: 0; padding: 10px; }
+.btn-logout { border: 0; justify-content: flex-start; padding: 8px 10px; }
+.btn-logout:hover { background: rgba(214,221,230,.05); }
+
+/* Pages façon document */
+.page-eyebrow { display: none; }
+.page-title { font-size: 40px; font-weight: 600; letter-spacing: -1.6px; line-height: 1.08; }
+.page-desc { font-size: 15px; margin: 10px 0 40px; max-width: 620px; }
+
+/* Plus de boîtes : des sections séparées par un filet */
+.card {
+  background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0;
+  padding: 22px 0 10px; margin-bottom: 12px;
+}
+.card-title { font-size: 16px; font-weight: 600; letter-spacing: -.2px; margin-bottom: 14px; }
+.card-title > svg, .card-title > span > svg { display: none !important; }
+.card .card { border-top: 0; padding-top: 0; }
+#p-dashboard > div[style*="grid-template-columns"] { gap: 40px !important; }
+
+/* Chiffres sans cadre, séparés par des filets verticaux */
+.grid-3, #admin-kpi-row, #closer-kpis {
+  display: grid; gap: 0 !important; margin-bottom: 36px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.stat-card { background: none; border: 0; border-radius: 0; padding: 18px 20px 18px 0; }
+.grid-3 .stat-card + .stat-card, #admin-kpi-row .stat-card + .stat-card, #closer-kpis .stat-card + .stat-card { border-left: 1px solid var(--line); padding-left: 20px; }
+.stat-num { font-size: 26px; font-weight: 600; letter-spacing: -.8px; }
+#admin-kpi-row .stat-card:nth-child(2) .stat-num, #closer-kpis .stat-card:nth-child(2) .stat-num { font-size: 26px; }
+
+/* Héros façon Revolut */
+.hero { padding: 8px 0 40px; }
+.hero-label { font-size: 14px; color: var(--muted); }
+.hero-num { font-size: 64px; font-weight: 600; letter-spacing: -3px; line-height: 1.05; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.hero-delta { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.quick-actions { display: flex; gap: 26px; margin-top: 30px; flex-wrap: wrap; }
+.qa { background: none; border: 0; color: var(--silver); font: inherit; font-size: 13px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 56px; }
+.qa-ic { width: 48px; height: 48px; border-radius: 50%; background: var(--surface-3); display: flex; align-items: center; justify-content: center; color: var(--white); transition: background .15s; }
+.qa-ic svg { width: 19px; height: 19px; stroke-width: 1.7; }
+.qa:hover .qa-ic { background: #1d3050; }
+.qa:first-child .qa-ic { background: var(--chrome); color: var(--bg); }
+#p-dashboard .page-title { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+#p-dashboard .page-desc { display: none; }
+
+/* Lignes de liste façon Notion */
+.video-item, .call-item { border-bottom: 0; padding: 8px; margin: 0 -8px; border-radius: 8px; gap: 12px; }
+.video-item:hover, .call-item:hover { background: rgba(214,221,230,.04); }
+.video-thumb { width: 34px; height: 34px; border: 0; border-radius: 8px; background: var(--surface-3); }
+.video-thumb svg { width: 16px; height: 16px; }
+.video-title, .call-title { font-size: 14px; }
+.call-date-box { width: 40px; height: 40px; border: 0; background: var(--surface-3); border-radius: 8px; }
+.call-day { font-size: 15px; }
+.call-month { font-size: 10px; margin-top: 1px; }
+.loom-item, .notif-item { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 0; margin: 0; }
+.notif-item.unread { background: none; border-color: var(--line); box-shadow: inset 3px 0 0 var(--silver); padding-left: 14px; }
+.todo-item { border: 0; border-radius: 7px; padding: 7px 8px; margin: 0 -8px 1px; }
+.todo-item:hover { background: rgba(214,221,230,.04); }
+.todo-progress-wrap { height: 3px; }
+.empty { padding: 20px 0; text-align: left; font-size: 14px; }
+.empty-icon { display: none; }
+.lock-box { text-align: left; border: 0; padding: 4px 0 12px; }
+.lock-icon { justify-content: flex-start; }
+
+/* Boutons ronds façon Revolut */
+.btn { border-radius: 999px; min-height: 40px; padding: 0 18px; }
+.btn-sm { border-radius: 999px; min-height: 32px; }
+.btn-ghost, .btn-purple { background: var(--surface-3); border-color: transparent; }
+.btn-ghost:hover, .btn-purple:hover { background: #1d3050; border-color: transparent; }
+.btn-green, .btn-red { background: transparent; }
+
+/* Champs plus sobres */
+.form-input, .form-select, .form-textarea { background: var(--surface-2); border-color: transparent; border-radius: 10px; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--line-strong); background: var(--surface-2); }
+.form-label { font-size: 13px; color: var(--muted); }
+
+/* Badges plus discrets */
+.grade-pill, .status-pill, .vtag { border: 0; background: rgba(214,221,230,.07); border-radius: 999px; padding: 0 9px; }
+.grade-admin { background: var(--chrome); }
+.status-pill::before { width: 5px; height: 5px; }
+
+/* Tableaux */
+.tbl th { border-bottom: 1px solid var(--line); }
+.tbl tr:hover td { background: rgba(214,221,230,.03); }
+
+/* Connexion : comme une page Revolut, sans carte */
+.login-box { background: none; border: 0; box-shadow: none; padding: 24px 8px; width: 360px; }
+.login-logo { margin-bottom: 20px; }
+
+/* Calendrier */
+.cal-cell { border-color: transparent; background: rgba(214,221,230,.025); border-radius: 8px; }
+.cal-cell:hover { background: rgba(214,221,230,.05); border-color: transparent; }
+.cal-cell.today { border-color: transparent; box-shadow: inset 0 0 0 1px var(--silver); }
+
+/* Fenêtres */
+.modal, .tour-box { background: var(--surface-2); border-color: var(--line); border-radius: 20px; }
+
+@media (max-width: 900px) {
+  .main { margin-left: 0; padding: 76px 18px 56px; }
+  .page-title { font-size: 30px; }
+  .hero-num { font-size: 48px; letter-spacing: -2px; }
+  .quick-actions { gap: 0; justify-content: space-between; }
+  .grid-3 .stat-card { padding: 14px 10px 14px 0; }
+  .grid-3 .stat-card + .stat-card { padding-left: 10px; }
+  .grid-3 .stat-num { font-size: 22px; }
+  #admin-kpi-row, #closer-kpis { border-bottom: 0; }
+  #admin-kpi-row .stat-card, #closer-kpis .stat-card { border-bottom: 1px solid var(--line); padding-left: 0 !important; }
+  #admin-kpi-row .stat-card:nth-child(2n), #closer-kpis .stat-card:nth-child(2n) { border-left: 1px solid var(--line); padding-left: 14px !important; }
+  #admin-kpi-row .stat-card:nth-child(3), #closer-kpis .stat-card:nth-child(3) { border-left: 0; }
+}

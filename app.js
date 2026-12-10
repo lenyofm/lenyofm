@@ -437,7 +437,7 @@ function callItem(c, extra = '') {
   const link = safeUrl(c.link);
   return `<div class="call-item"><div class="call-date-box"><div class="call-day">${d ? d.getDate() : '?'}</div><div class="call-month">${d ? MONTHS_S[d.getMonth()] : ''}</div></div>
     <div class="call-info"><div class="call-title">${esc(c.title)}</div><div class="call-time">${esc(fmtDate(c.date))} · ${esc(c.time || '')}</div></div>
-    ${link ? `<a class="btn btn-cyan btn-sm" href="${link}" target="_blank" rel="noopener">Rejoindre</a>` : ''}${extra}</div>`;
+    ${link ? `<a class="btn btn-ghost btn-sm" href="${link}" target="_blank" rel="noopener">Rejoindre</a>` : ''}${extra}</div>`;
 }
 function videoItem(v, extra = '') {
   const url = safeUrl(v.url);
@@ -461,6 +461,12 @@ function renderDashboard() {
   $('d-videos').innerHTML = vids.length ? vids.map(v => videoItem(v)).join('') : empty('Les rediffusions arriveront ici', 'play-circle');
   renderTodos();
   renderMetrics();
+  const ms = list(S.metrics[ME.id]).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const last = ms[ms.length - 1], prev = ms[ms.length - 2];
+  $('hero-ca').textContent = last ? money(last.ca) : money(ME.ca || 0);
+  const d = last && prev ? (Number(last.ca) || 0) - (Number(prev.ca) || 0) : null;
+  $('hero-delta').innerHTML = d === null ? 'Mets à jour tes chiffres chaque semaine pour suivre ta courbe'
+    : `<span style="color:${d >= 0 ? 'var(--green)' : 'var(--red)'}">${d >= 0 ? '+' : '−'}${esc(money(Math.abs(d)))}</span> depuis la dernière mise à jour`;
 }
 
 // ── Tâches ──
@@ -1190,7 +1196,7 @@ function renderWins() {
     const [ic, lab] = WIN_CAT[w.cat] || WIN_CAT.other;
     const n = cnt(w), mine = !!(w.likes && w.likes[ME.id]);
     const canDel = isAdmin() || w.uid === ME.id;
-    return `<div class="card" style="margin-bottom:14px;${featured ? 'border-color:var(--line-strong);background:linear-gradient(180deg,rgba(19,34,58,.7),rgba(10,21,37,.6));' : ''}">
+    return `<div class="card" style="margin-bottom:14px;${featured ? 'border-top-color:var(--silver);' : ''}">
       ${featured ? '<div style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--bg);background:var(--chrome);padding:3px 9px;border-radius:6px;margin-bottom:12px;">Victoire du mois</div>' : ''}
       <div style="display:flex;gap:14px;align-items:flex-start;">
         <div class="video-thumb"><i data-lucide="${ic}"></i></div>
