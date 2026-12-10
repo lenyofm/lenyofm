@@ -2,14 +2,12 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "meta": {
       "admins": {
         ".read": "auth != null",
         ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'"
       }
     },
-
     "users": {
       ".read": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
       "$uid": {
@@ -33,63 +31,98 @@
         }
       }
     },
-
     "invites": {
       ".read": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
       "$code": {
         ".read": true,
         ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
-        "used": { ".write": "auth != null && data.val() === false && newData.val() === true" },
-        "usedBy": { ".write": "auth != null && !data.exists() && newData.val() === auth.uid" }
+        "used": {
+          ".write": "auth != null && data.val() === false && newData.val() === true"
+        },
+        "usedBy": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+        }
       }
     },
-
-    "calls":  { ".read": "auth != null", ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'" },
-    "redifs": { ".read": "auth != null", ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'" },
-    "sop":    { ".read": "auth != null", ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'" },
-
+    "calls": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'"
+    },
+    "redifs": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'"
+    },
+    "sop": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'"
+    },
     "privateRedifs": {
       ".read": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
       ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
-      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
     },
-
     "looms": {
       ".read": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
       ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
-      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
-
     "requests": {
       ".read": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
       ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
-      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
-
     "todos": {
       ".read": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
       ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
-      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
-
     "metrics": {
       ".read": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
       ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
-      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
-
     "payments": {
       ".read": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
       ".write": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || root.child('users/' + auth.uid + '/grade').val() === 'closer')",
-      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
     },
-
     "notifications": {
       ".write": "auth != null && root.child('users/' + auth.uid + '/grade').val() === 'admin'",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
-        "$nid": { ".write": "auth != null && !data.exists() && newData.exists()" }
+        "$nid": {
+          ".write": "auth != null && !data.exists() && newData.exists()"
+        }
+      }
+    },
+    "wins": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || (!data.exists() && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && !newData.exists()))",
+        ".validate": "newData.hasChildren(['uid', 'name', 'title', 'createdAt']) && newData.child('title').isString() && newData.child('title').val().length <= 120",
+        "likes": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.val() === true"
+          }
+        }
       }
     }
   }

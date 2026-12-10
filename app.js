@@ -45,12 +45,13 @@ let ME = null;            // profil de l'utilisateur connecté
 let PAGE = 'dashboard';
 const S = {
   users: {}, calls: {}, redifs: {}, sop: {}, invites: {},
-  priv: {}, looms: {}, requests: {}, todos: {}, metrics: {}, payments: {}, notifs: {}
+  priv: {}, looms: {}, requests: {}, todos: {}, metrics: {}, payments: {}, notifs: {}, wins: {}
 };
 let unsubs = [];
 let calCursor = new Date(); calCursor.setDate(1);
 let todoPrio = 'low';
 let pendingInvite = null;
+let winFilter = 'all';
 
 // ══════════════ OUTILS ══════════════
 const $ = id => document.getElementById(id);
@@ -187,6 +188,7 @@ function startListeners() {
   listen('calls', 'calls');
   listen('redifs', 'redifs');
   listen('sop', 'sop');
+  listen('wins', 'wins');
   listen(`notifications/${uid}`, 'notifs', { nested: 'self' });
   unsubs.push(onValue(ref(db, 'meta/admins'), s => { S.adminIds = Object.keys(s.val() || {}); }));
   if (isStaff()) {
@@ -270,6 +272,7 @@ onAuthStateChanged(auth, async user => {
     }
     ME = { ...prof, id: user.uid, email: user.email || prof.email };
     if (prof.email !== user.email && user.email) W.update(`users/${user.uid}`, { email: user.email }).catch(() => {});
+    W.update(`users/${user.uid}`, { lastSeen: Date.now() }).catch(() => {});
     if (pendingInvite) { pendingInvite = null; history.replaceState(null, '', location.pathname); }
     hideLoader();
     showScreen('app');
@@ -322,6 +325,7 @@ async function registerInvite() {
     pendingInvite = null;
     history.replaceState(null, '', location.pathname);
     // Recharge le profil (créé après la connexion automatique)
+    await W.update(`users/${uid}`, { lastSeen: Date.now() });
     ME = { ...(await W.get(`users/${uid}`)), id: uid };
     showScreen('app'); initApp();
   } catch (e) { fail(fbError(e)); }
@@ -370,7 +374,7 @@ function initApp() {
   $('admin-nav').classList.toggle('hidden', !isAdmin());
   $('closer-nav').classList.toggle('hidden', !isStaff());
   // Le closer n'a pas besoin des pages élèves
-  const studentPages = ['dashboard', 'rediffusions', 'calendar', 'sop', 'looms'];
+  const studentPages = ['dashboard', 'wins', 'rediffusions', 'calendar', 'sop', 'looms'];
   document.querySelectorAll('.sidebar-nav .nav-item').forEach(n => {
     if (ME.grade === 'closer' && studentPages.includes(n.dataset.page)) n.style.display = 'none';
     else n.style.display = '';
@@ -808,12 +812,20 @@ function renderAdminDash() {
   badge('admin-req-count', pendingReqs.length);
   $('admin-pending-reqs').innerHTML = pendingReqs.length ? pendingReqs.slice(0, 4).map(r => `<div class="notif-item" style="cursor:pointer" onclick="nav('admin-requests')"><div class="notif-title-text">${esc(userName(r.uid))}</div><div class="notif-body">${esc(fmtDate(r.date))} à ${esc(r.time)} · ${esc(tzLine(r.date, r.time, r.tz))}</div></div>`).join('') : empty('Aucune demande', 'calendar');
   const recent = st.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
-  $('admin-recent-users').innerHTML = recent.length ? recent.map(u => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px;"><span>${esc(u.name)}</span><span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span></div>`).join('') : empty('Aucun élève — crée le premier dans « Élèves »', 'user-plus');
+  const inactive = st.filter(u => !u.suspended && !isExpired(u) && (daysInactive(u) ?? 99) >= 7);
+  const inactHtml = inactive.length ? `<div style="margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(255,68,85,0.08);border:1px solid rgba(255,68,85,0.2);font-size:13px;"><strong style="color:var(--red);">${inactive.length} élève(s) inactif(s) depuis 7 j+</strong><br>${inactive.map(u => esc(u.name)).join(', ')}</div>` : '';
+  $('admin-recent-users').innerHTML = inactHtml + (recent.length ? recent.map(u => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px;"><span>${esc(u.name)}</span><span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span></div>`).join('') : empty('Aucun élève — crée le premier dans « Élèves »', 'user-plus'));
   const top = students().sort((a, b) => (Number(b.ca) || 0) - (Number(a.ca) || 0)).slice(0, 10);
   $('admin-top-ca').innerHTML = top.length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>#</th><th>Élève</th><th>Offre</th><th style="text-align:right">CA / mois</th></tr></thead><tbody>${top.map((u, i) => `<tr><td>${i + 1}</td><td>${esc(u.name)}</td><td>${esc(GLABEL[u.grade])}</td><td style="text-align:right;white-space:nowrap;"><strong>${esc(money(u.ca))}</strong></td></tr>`).join('')}</tbody></table></div>` : empty('Pas encore de données', 'trophy');
 }
 
 // ══════════════ ADMIN : PANNEAU ══════════════
+function daysInactive(u) { return u.lastSeen ? Math.floor((Date.now() - u.lastSeen) / 86400000) : null; }
+function lastSeenLine(u) {
+  const d = daysInactive(u);
+  if (d === null) return '<div style="font-size:12px;color:var(--gold);margin-top:4px;">Jamais connecté</div>';
+  return `<div style="font-size:12px;margin-top:4px;color:${d >= 7 ? 'var(--red)' : 'var(--muted2)'};">${d >= 7 ? '⚠️ ' : ''}Dernière connexion : ${esc(fmtAgo(u.lastSeen))}</div>`;
+}
 function studentStatus(u) { return u.suspended ? 'suspended' : isExpired(u) ? 'expired' : 'active'; }
 function filterPanel() { renderAdminPanel(); }
 function renderAdminPanel() {
@@ -826,7 +838,7 @@ function renderAdminPanel() {
     const st = studentStatus(u);
     return `<div class="card" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-        <div><div style="font-size:17px;font-weight:700;">${esc(u.name)}</div><div style="font-size:12px;color:var(--muted2);font-family:var(--font-mono);">${esc(u.email)}</div></div>
+        <div><div style="font-size:17px;font-weight:700;">${esc(u.name)}</div><div style="font-size:12px;color:var(--muted2);font-family:var(--font-mono);">${esc(u.email)}</div>${lastSeenLine(u)}</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span>${st === 'suspended' ? pill('rejected').replace('Refusé', 'Suspendu') : st === 'expired' ? pill('pending').replace('En attente', 'Expiré') : pill('approved').replace('Accepté', 'Actif')}</div></div>
       <div class="form-row col3">
         <div class="fg"><label class="form-label">Offre</label><select class="form-select" onchange="updUser('${u.id}',{grade:this.value})">${STUDENT_GRADES.map(x => `<option value="${x}" ${x === u.grade ? 'selected' : ''}>${GLABEL[x]}</option>`).join('')}</select></div>
@@ -1146,9 +1158,59 @@ function renderOnboarding() {
   if (!$('installment-rows').children.length) updateInstallmentPreview();
 }
 
+// ══════════════ MUR DES VICTOIRES ══════════════
+const WIN_CAT = { ca: ['💰', 'Palier de CA'], model: ['🤝', 'Modèle signée'], team: ['👥', 'Équipe'], first: ['🚀', 'Premier résultat'], other: ['⭐', 'Victoire'] };
+async function postWin() {
+  const title = val('win-title');
+  if (!title) return toast('Écris ta victoire', true);
+  const w = { uid: ME.id, name: ME.name || 'Élève', grade: ME.grade, cat: $('win-cat').value, title: title.slice(0, 120), text: $('win-text').value.trim().slice(0, 1500), amount: Number(val('win-amount')) || 0, createdAt: Date.now() };
+  const ok = await safe(async () => {
+    await W.push('wins', w);
+    if (!isAdmin()) await notifyAdmins('Nouvelle victoire 🏆', `${w.name} : ${w.title}`);
+  }, 'Victoire publiée 🏆');
+  if (ok) ['win-title', 'win-text', 'win-amount'].forEach(i => { $(i).value = ''; });
+}
+function likeWin(id) {
+  const w = S.wins[id]; if (!w) return;
+  const liked = !!(w.likes && w.likes[ME.id]);
+  W.set(`wins/${id}/likes/${ME.id}`, liked ? null : true).catch(e => toast(fbError(e), true));
+}
+function setWinFilter(f) { winFilter = f; renderWins(); icons(); }
+function renderWins() {
+  $('win-form-card').classList.toggle('hidden', ME.grade === 'closer');
+  const all = list(S.wins).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const m = todayStr().slice(0, 7);
+  const thisMonth = all.filter(w => ymd(new Date(w.createdAt || 0)).slice(0, 7) === m);
+  const cnt = w => Object.keys(w.likes || {}).length;
+  const top = [...thisMonth].sort((a, b) => cnt(b) - cnt(a) || (b.amount || 0) - (a.amount || 0))[0];
+  $('win-filters').innerHTML = [['all', 'Toutes'], ['mine', 'Les miennes'], ...Object.entries(WIN_CAT).map(([k, v]) => [k, v[0] + ' ' + v[1]])]
+    .map(([k, l]) => `<button class="btn ${winFilter === k ? 'btn-cyan' : 'btn-ghost'} btn-sm" onclick="setWinFilter('${k}')">${esc(l)}</button>`).join('');
+  const shown = all.filter(w => winFilter === 'all' || (winFilter === 'mine' ? w.uid === ME.id : w.cat === winFilter));
+  const card = (w, featured) => {
+    const [ic, lab] = WIN_CAT[w.cat] || WIN_CAT.other;
+    const n = cnt(w), mine = !!(w.likes && w.likes[ME.id]);
+    const canDel = isAdmin() || w.uid === ME.id;
+    return `<div class="card" style="margin-bottom:14px;${featured ? 'border-color:rgba(240,180,41,0.45);box-shadow:0 0 40px rgba(240,180,41,0.08);' : ''}">
+      ${featured ? '<div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:10px;">🏆 VICTOIRE DU MOIS</div>' : ''}
+      <div style="display:flex;gap:14px;align-items:flex-start;">
+        <div style="font-size:28px;line-height:1;flex-shrink:0;">${ic}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><strong>${esc(w.name)}</strong><span class="grade-pill grade-${esc(w.grade)}">${esc((GLABEL[w.grade] || '').split(' ')[0])}</span><span style="font-size:11px;color:var(--muted2);">${esc(lab)} · ${esc(fmtAgo(w.createdAt))}</span></div>
+          <div style="font-size:17px;font-weight:700;line-height:1.35;">${esc(w.title)}</div>
+          ${w.amount ? `<div style="font-size:22px;font-weight:800;color:var(--green);margin-top:6px;white-space:nowrap;">${esc(money(w.amount))}</div>` : ''}
+          ${w.text ? `<div style="font-size:13.5px;color:var(--muted2);line-height:1.65;margin-top:8px;white-space:pre-wrap;">${esc(w.text)}</div>` : ''}
+          <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
+            <button class="btn ${mine ? 'btn-cyan' : 'btn-ghost'} btn-sm" onclick="likeWin('${w.id}')">🔥 ${n || ''}</button>
+            ${canDel ? `<button class="btn btn-ghost btn-sm" onclick="delItem('wins/${w.id}','cette victoire')">Supprimer</button>` : ''}
+          </div></div></div></div>`;
+  };
+  $('wins-list').innerHTML = (winFilter === 'all' && top && cnt(top) > 0 ? card(top, true) : '') +
+    (shown.length ? shown.filter(w => !(winFilter === 'all' && top && cnt(top) > 0 && w.id === top.id)).map(w => card(w, false)).join('') : empty('Aucune victoire ici pour le moment — sois le premier 🏆', 'trophy'));
+}
+
 // ══════════════ RENDU PAR PAGE ══════════════
 const RENDER = {
-  dashboard: renderDashboard, calendar: renderCalendar, rediffusions: renderRedifs, sop: renderSop, looms: renderLooms,
+  dashboard: renderDashboard, wins: renderWins, calendar: renderCalendar, rediffusions: renderRedifs, sop: renderSop, looms: renderLooms,
   notifs: renderNotifs, settings: renderSettings, 'admin-dash': renderAdminDash, 'admin-panel': renderAdminPanel,
   'admin-eleves': renderAdminEleves, 'admin-todos': renderAdminTodos, 'admin-contenu': renderAdminContenu,
   'admin-sop': renderAdminSop, 'admin-looms': renderAdminLooms, 'admin-requests': renderAdminRequests,
@@ -1161,6 +1223,7 @@ const TOUR = [
   { icon: '✅', label: 'Dashboard', title: 'Tes tâches et tes chiffres', body: 'Ajoute tes tâches, coche-les au fur et à mesure, et mets à jour ton <strong>CA, tes modèles et tes chatteurs</strong> chaque semaine. Leny peut aussi t\'assigner des tâches.' },
   { icon: '📅', label: 'Calendrier', title: 'Les calls', body: 'Retrouve les <strong>calls groupés</strong> avec leur lien. En Elite, clique sur un jour pour demander un <strong>call 1-1</strong>.' },
   { icon: '🎥', label: 'Contenu', title: 'Rediffusions et SOP', body: 'Tous les replays des calls et les <strong>procédures</strong> (vidéos, PDF, textes) classées par thème.' },
+  { icon: '🏆', label: 'Communauté', title: 'Mur des victoires', body: 'Partage chaque résultat (premier client, palier de CA, modèle signée) et encourage les autres avec un 🔥.' },
   { icon: '💬', label: 'Support', title: 'Demandes Loom', body: 'Bloqué sur un point ? Pose ta question, Leny te répond <strong>en vidéo</strong>. Tu es notifié dès que c\'est prêt.' }
 ];
 let tourStep = 0;
@@ -1215,6 +1278,7 @@ Object.assign(window, {
   changeEmail, changePassword, filterPanel, updUser, resetUserPass, deleteStudent, openAssignTodo, openNotifyUser,
   openCreateUserModal, createInvite, addEleve, renderAdminTodos, addVideo, addCall, addPrivateRedif,
   updateInstallmentPreview, updateInstallmentTotal, submitOnboarding, togglePaid, openPaymentSetup, renderPayments,
+  postWin, likeWin, setWinFilter,
   startTour, tourNext, tourPrev, skipTour, closeModal, copyText
 });
 
