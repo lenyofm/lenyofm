@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512"><defs>
+<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3cad4"/><stop offset=".55" stop-color="#8a94a3"/><stop offset="1" stop-color="#e9edf2"/></linearGradient>
+<linearGradient id="soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".6" stop-color="#d3d9e1"/><stop offset="1" stop-color="#f3f5f8"/></linearGradient>
+<linearGradient id="softdark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".5" stop-color="#c9d0d9"/><stop offset=".62" stop-color="#aab3bf"/><stop offset="1" stop-color="#e6eaef"/></linearGradient>
+<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a40"/><stop offset=".7" stop-color="#050F1B"/></linearGradient>
+</defs><g transform="translate(0.00 0.00) scale(1.0000)" fill="none" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 40 L32 22 L52 40"/><path d="M12 54 L32 36 L52 54" opacity=".42"/><circle cx="32" cy="10" r="4.0" fill="url(#chrome)" stroke="none"/></g></svg>

@@ -128,7 +128,7 @@ function modal(html, { wide = false } = {}) {
   closeModal();
   const o = document.createElement('div');
   o.className = 'modal-overlay'; o.id = 'modal-root';
-  o.innerHTML = `<div class="modal" style="${wide ? 'width:640px;' : ''}max-height:90vh;overflow-y:auto;"><button class="modal-close" onclick="closeModal()" aria-label="Fermer">✕</button>${html}</div>`;
+  o.innerHTML = `<div class="modal" style="${wide ? 'width:640px;' : ''}max-height:90vh;overflow-y:auto;"><button class="modal-close" onclick="closeModal()" aria-label="Fermer"></button>${html}</div>`;
   o.addEventListener('click', e => { if (e.target === o) closeModal(); });
   document.body.appendChild(o);
   icons();
@@ -145,7 +145,7 @@ function confirmBox(title, text, okLabel, onOk, danger = true) {
 function copyText(id) {
   const el = $(id); if (!el) return;
   const txt = el.value ?? el.textContent;
-  (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Copié ✓')).catch(() => { el.select?.(); toast('Sélectionne et copie le texte'); });
+  (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Copié')).catch(() => { el.select?.(); toast('Sélectionne et copie le texte'); });
 }
 
 // ══════════════ BASE DE DONNÉES ══════════════
@@ -230,7 +230,7 @@ async function loginWith(email, pass) {
   if (btn) { btn.disabled = true; btn.textContent = 'Connexion…'; }
   try { await signInWithEmailAndPassword(auth, email, pass); }
   catch (e) { err.style.color = ''; err.textContent = fbError(e); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = 'Se connecter →'; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = 'Se connecter '; } }
 }
 
 async function forgotPassword() {
@@ -239,7 +239,7 @@ async function forgotPassword() {
   if (!email) { err.style.color = ''; err.textContent = "Entre ton email d'abord"; return; }
   try {
     await sendPasswordResetEmail(auth, email);
-    err.style.color = 'var(--green)'; err.textContent = '✅ Email envoyé — regarde aussi dans tes spams';
+    err.style.color = 'var(--green)'; err.textContent = ' Email envoyé — regarde aussi dans tes spams';
   } catch (e) { err.style.color = ''; err.textContent = fbError(e); }
 }
 
@@ -260,7 +260,7 @@ onAuthStateChanged(auth, async user => {
   try {
     const prof = await W.get(`users/${user.uid}`);
     if (!prof) {
-      // Compte Auth sans profil (ex : ancien compte de test) → pas d'accès
+      // Compte Auth sans profil (ex : ancien compte de test)  pas d'accès
       await signOut(auth);
       $('login-error').textContent = "Ce compte n'a pas encore accès à l'espace. Contacte Leny.";
       return;
@@ -352,12 +352,12 @@ async function createStudent({ name, email, pass, grade, ca = 0, joinedAt, notes
     suspended: false, notes, createdAt: Date.now(), createdBy: ME.id,
     callQuota: DEFAULT_QUOTA[grade] ?? 0, expiresAt
   });
-  await notify(uid, 'Bienvenue dans l\'accompagnement 🎉', 'Ton espace est prêt. Commence par le tutoriel et ajoute tes premières tâches.', 'success');
+  await notify(uid, 'Bienvenue dans l\'accompagnement', 'Ton espace est prêt. Commence par le tutoriel et ajoute tes premières tâches.', 'success');
   return { uid, password };
 }
 function showCredentials(name, email, password) {
-  const msg = `Salut ${name} ! Ton accès à l'espace LenyOFM est prêt 🚀\n\nLien : ${SITE_URL}\nEmail : ${email}\nMot de passe : ${password}\n\nTu pourras changer ton mot de passe dans Paramètres.`;
-  modal(`<div class="modal-title">Compte créé ✅</div>
+  const msg = `Salut ${name} ! Ton accès à l'espace LenyOFM est prêt\n\nLien : ${SITE_URL}\nEmail : ${email}\nMot de passe : ${password}\n\nTu pourras changer ton mot de passe dans Paramètres.`;
+  modal(`<div class="modal-title">Compte créé</div>
     <div class="modal-sub" style="margin-bottom:14px;">Envoie ce message à ${esc(name)} (WhatsApp, Telegram…).</div>
     <textarea class="form-textarea" id="cred-msg" style="min-height:170px;" readonly>${esc(msg)}</textarea>
     <div class="modal-actions" style="display:flex;gap:10px;justify-content:flex-end;">
@@ -447,10 +447,10 @@ function videoItem(v, extra = '') {
 }
 
 function renderDashboard() {
-  $('dash-title').textContent = `Salut ${ME.name || ''} 👋`;
+  $('dash-title').textContent = `Bonjour ${ME.name || ''}`;
   const days = ME.joinedAt ? Math.max(0, Math.round((Date.now() - parseDay(ME.joinedAt)) / 86400000)) : 0;
   let desc = `${GLABEL[ME.grade] || ''} · Jour ${days + 1} de ton accompagnement`;
-  if (ME.expiresAt) desc += isExpired(ME) ? ' · ⚠️ accès expiré' : ` · accès jusqu'au ${fmtDate(ME.expiresAt)}`;
+  if (ME.expiresAt) desc += isExpired(ME) ? ' · accès expiré' : ` · accès jusqu'au ${fmtDate(ME.expiresAt)}`;
   $('dash-desc').textContent = desc;
   const calls = upcomingCalls();
   $('s-videos').textContent = myRedifs().length + myPriv().length;
@@ -477,7 +477,7 @@ function toggleTodo(uid, id) {
   const t = S.todos[uid]?.[id]; if (!t) return;
   safe(async () => {
     await W.update(`todos/${uid}/${id}`, { done: !t.done, doneAt: !t.done ? Date.now() : null });
-    if (!t.done && t.byAdmin && uid === ME.id) await notifyAdmins('Tâche terminée ✅', `${ME.name} a terminé : ${t.text}`);
+    if (!t.done && t.byAdmin && uid === ME.id) await notifyAdmins('Tâche terminée', `${ME.name} a terminé : ${t.text}`);
   });
 }
 function delTodo(uid, id) { safe(() => W.remove(`todos/${uid}/${id}`)); }
@@ -488,7 +488,7 @@ function todoHtml(t, uid, canDel = true) {
     <span class="${dot}" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block;"></span>
     <div class="todo-text" style="flex:1;cursor:pointer" onclick="toggleTodo('${uid}','${t.id}')">${esc(t.text)}</div>
     ${t.byAdmin ? '<span class="todo-tag todo-tag-admin">Leny</span>' : ''}
-    ${canDel ? `<button class="todo-del" onclick="delTodo('${uid}','${t.id}')" aria-label="Supprimer">✕</button>` : ''}</div>`;
+    ${canDel ? `<button class="todo-del" onclick="delTodo('${uid}','${t.id}')" aria-label="Supprimer"></button>` : ''}</div>`;
 }
 function sortTodos(arr) { const pr = { high: 0, med: 1, low: 2 }; return arr.sort((a, b) => (a.done - b.done) || ((pr[a.prio] ?? 2) - (pr[b.prio] ?? 2)) || (b.createdAt || 0) - (a.createdAt || 0)); }
 function renderTodos() {
@@ -507,15 +507,15 @@ function renderMetrics() {
   const recent = ms.slice(-8);
   const max = Math.max(1, ...recent.map(m => Number(m.ca) || 0));
   const bars = recent.map(m => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;">
-      <div title="${esc(money(m.ca))}" style="width:100%;max-width:26px;height:${Math.max(3, Math.round((Number(m.ca) || 0) / max * 90))}px;background:linear-gradient(180deg,var(--cyan),rgba(0,194,255,0.25));border-radius:6px 6px 2px 2px;"></div>
-      <div style="font-size:9px;color:var(--muted2);font-family:var(--font-mono);white-space:nowrap;">${esc(fmtShort(m.date))}</div></div>`).join('');
+      <div title="${esc(money(m.ca))}" style="width:100%;max-width:26px;height:${Math.max(3, Math.round((Number(m.ca) || 0) / max * 90))}px;background:linear-gradient(180deg,#e9edf2,rgba(195,202,212,0.25));border-radius:6px 6px 2px 2px;"></div>
+      <div style="font-size:9px;color:var(--muted);white-space:nowrap;">${esc(fmtShort(m.date))}</div></div>`).join('');
   $('dash-week-stats').innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px;">
-      <div><div style="font-size:10px;color:var(--muted2);font-family:var(--font-mono);">CA / MOIS</div><div style="font-size:18px;font-weight:800;">${last ? esc(money(last.ca)) : '—'}${delta('ca')}</div></div>
-      <div><div style="font-size:10px;color:var(--muted2);font-family:var(--font-mono);">MODÈLES</div><div style="font-size:18px;font-weight:800;">${last ? esc(last.models ?? 0) : '—'}${delta('models')}</div></div>
-      <div><div style="font-size:10px;color:var(--muted2);font-family:var(--font-mono);">CHATTEURS</div><div style="font-size:18px;font-weight:800;">${last ? esc(last.chatters ?? 0) : '—'}${delta('chatters')}</div></div>
+      <div><div style="font-size:12px;color:var(--muted);">CA / mois</div><div style="font-size:19px;font-weight:600;letter-spacing:-.4px;">${last ? esc(money(last.ca)) : '—'}${delta('ca')}</div></div>
+      <div><div style="font-size:12px;color:var(--muted);">Modèles</div><div style="font-size:19px;font-weight:600;letter-spacing:-.4px;">${last ? esc(last.models ?? 0) : '—'}${delta('models')}</div></div>
+      <div><div style="font-size:12px;color:var(--muted);">Chatteurs</div><div style="font-size:19px;font-weight:600;letter-spacing:-.4px;">${last ? esc(last.chatters ?? 0) : '—'}${delta('chatters')}</div></div>
     </div>
-    ${recent.length ? `<div style="display:flex;align-items:flex-end;gap:6px;height:112px;margin-bottom:14px;">${bars}</div>` : '<div style="font-size:12px;color:var(--muted2);margin-bottom:14px;">Mets à jour tes chiffres chaque semaine pour suivre ta progression.</div>'}
+    ${recent.length ? `<div style="display:flex;align-items:flex-end;gap:6px;height:112px;margin-bottom:14px;">${bars}</div>` : '<div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Mets à jour tes chiffres chaque semaine pour suivre ta progression.</div>'}
     <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="openMetricModal()">Mettre à jour mes chiffres</button>`;
 }
 function openMetricModal() {
@@ -535,7 +535,7 @@ async function saveMetric() {
     if (existing) await W.update(`metrics/${ME.id}/${existing.id}`, { ca, models, chatters });
     else await W.push(`metrics/${ME.id}`, { date, ca, models, chatters, createdAt: Date.now() });
     await W.update(`users/${ME.id}`, { ca });
-  }, 'Chiffres enregistrés ✓');
+  }, 'Chiffres enregistrés');
   if (ok) closeModal();
 }
 
@@ -574,7 +574,7 @@ function renderCalendar() {
   const qi = quotaInfo();
   $('cal-quota-badge').textContent = elite && !isStaff() ? `${qi.used}/${qi.quota} ce mois-ci` : '';
   $('cal-desc').textContent = elite && !isStaff() ? 'Clique sur un jour pour demander un call 1-1' : 'Consulte le planning des calls';
-  if (isStaff()) { $('cal-reqs').innerHTML = `<div style="font-size:13px;color:var(--muted2);">Les demandes des élèves se gèrent dans <a href="#admin-requests" onclick="nav('admin-requests');return false;" style="color:var(--cyan)">Demandes calls</a>.</div>`; return; }
+  if (isStaff()) { $('cal-reqs').innerHTML = `<div style="font-size:13px;color:var(--muted);">Les demandes des élèves se gèrent dans <a href="#admin-requests" onclick="nav('admin-requests');return false;" style="color:var(--cyan)">Demandes calls</a>.</div>`; return; }
   if (!elite) { $('cal-reqs').innerHTML = lockBox('Calls 1-1 réservés à l\'offre Elite', 'Tu as accès à tous les calls groupés ci-dessus.'); return; }
   const mine = list(S.requests[ME.id]).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   $('cal-reqs').innerHTML = mine.length ? mine.map(r => reqItem(r, false)).join('') : empty('Aucune demande — clique sur un jour du calendrier', 'calendar-plus');
@@ -588,7 +588,7 @@ function tzLine(date, time, tz) {
     const offset = (zone, ts) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ts)); const g = k => Number(p.find(x => x.type === k).value); return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - ts; };
     const ts = guess - offset(tz || 'Europe/Paris', guess);
     const f = zone => new Intl.DateTimeFormat('fr-FR', { timeZone: zone, hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
-    return `🇫🇷 ${f('Europe/Paris')} · 🇦🇪 ${f('Asia/Dubai')}`;
+    return `Paris ${f('Europe/Paris')} · Dubaï ${f('Asia/Dubai')}`;
   } catch (e) { return ''; }
 }
 function reqItem(r, adminView) {
@@ -600,8 +600,8 @@ function reqItem(r, adminView) {
   if (adminView && r.status === 'approved') actions = `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm" onclick="openMeetLink('${r.uid}','${r.id}')">${r.link ? 'Modifier le lien' : 'Ajouter le lien du call'}</button></div>`;
   const link = safeUrl(r.link);
   return `<div class="loom-item"><div class="loom-header" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
-      <div><strong>${adminView ? esc(userName(r.uid)) + ' — ' : ''}${esc(fmtDate(r.date))} à ${esc(r.time)}</strong> <span style="font-size:11px;color:var(--muted2);">(${esc(TZ[r.tz] || 'France')})</span></div>${pill(r.status)}</div>
-    <div style="font-size:11px;color:var(--muted2);font-family:var(--font-mono);margin-top:4px;">${esc(tzLine(r.date, r.time, r.tz))}</div>
+      <div><strong>${adminView ? esc(userName(r.uid)) + ' — ' : ''}${esc(fmtDate(r.date))} à ${esc(r.time)}</strong> <span style="font-size:11px;color:var(--muted);">(${esc(TZ[r.tz] || 'France')})</span></div>${pill(r.status)}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px;">${esc(tzLine(r.date, r.time, r.tz))}</div>
     ${r.topic ? `<div class="loom-q" style="margin-top:8px;">${esc(r.topic)}</div>` : ''}
     ${isCounter ? `<div class="loom-reply" style="margin-top:8px;">Nouveau créneau proposé : <strong>${esc(fmtDate(r.counterDate))} à ${esc(r.counterTime)}</strong> (heure France)${r.adminNote ? ' — ' + esc(r.adminNote) : ''}</div>` : ''}
     ${r.status === 'rejected' && r.adminNote ? `<div class="loom-reply" style="margin-top:8px;">${esc(r.adminNote)}</div>` : ''}
@@ -617,7 +617,7 @@ function calClick(ds) {
   modal(`<div class="modal-title">Demander un call 1-1</div><div class="modal-sub" style="margin-bottom:16px;">${esc(fmtDate(ds))} · il te reste ${qi.left} call(s) ce mois-ci</div>
     <div class="form-row col2"><div class="fg"><label class="form-label">Heure</label><input class="form-input" id="rq-time" type="time" value="14:00"></div>
     <div class="fg"><label class="form-label">Ton fuseau</label><select class="form-select" id="rq-tz">${Object.entries(TZ).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
-    <div id="rq-conv" style="font-size:12px;color:var(--muted2);font-family:var(--font-mono);margin:-4px 0 12px;"></div>
+    <div id="rq-conv" style="font-size:12px;color:var(--muted);margin:-4px 0 12px;"></div>
     <div class="fg"><label class="form-label">Sujet du call</label><textarea class="form-textarea" id="rq-topic" placeholder="Sur quoi tu veux bosser ?"></textarea></div>
     <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:10px;"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button><button class="btn btn-cyan" id="rq-send">Envoyer la demande</button></div>`);
   const conv = () => { $('rq-conv').textContent = tzLine(ds, $('rq-time').value, $('rq-tz').value); };
@@ -627,7 +627,7 @@ function calClick(ds) {
     const ok = await safe(async () => {
       await W.push(`requests/${ME.id}`, { date: ds, time, tz: $('rq-tz').value, topic: val('rq-topic'), status: 'pending', createdAt: Date.now(), createdMonth: todayStr().slice(0, 7) });
       await notifyAdmins('Nouvelle demande de call', `${ME.name} — ${fmtDate(ds)} à ${time}`);
-    }, 'Demande envoyée ✓');
+    }, 'Demande envoyée');
     if (ok) closeModal();
   };
 }
@@ -638,7 +638,7 @@ function answerCounter(id, accept) {
     if (accept) await W.update(`requests/${ME.id}/${id}`, { status: 'approved', date: r.counterDate, time: r.counterTime, tz: 'Europe/Paris' });
     else await W.update(`requests/${ME.id}/${id}`, { status: 'rejected', adminNote: 'Créneau refusé par l\'élève' });
     await notifyAdmins(accept ? 'Contre-proposition acceptée' : 'Contre-proposition refusée', `${ME.name} — ${fmtDate(r.counterDate)} à ${r.counterTime}`);
-  }, accept ? 'Call confirmé ✓' : 'Réponse envoyée');
+  }, accept ? 'Call confirmé' : 'Réponse envoyée');
 }
 
 // ══════════════ REDIFFUSIONS ══════════════
@@ -646,7 +646,7 @@ function renderRedifs() {
   const priv = myPriv();
   $('redif-private-card').classList.toggle('hidden', !priv.length && !isStaff());
   $('redif-private-list').innerHTML = isStaff() && !priv.length
-    ? '<div style="font-size:13px;color:var(--muted2);">Les redifs privées s\'ajoutent dans « Ajouter contenu ». Chaque élève ne voit que les siennes.</div>'
+    ? '<div style="font-size:13px;color:var(--muted);">Les redifs privées s\'ajoutent dans « Ajouter contenu ». Chaque élève ne voit que les siennes.</div>'
     : priv.map(v => videoItem(v)).join('');
   const all = list(S.redifs).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   $('redif-groupe-list').innerHTML = all.length ? all.map(v => canAccess(v.access) ? videoItem(v)
@@ -689,7 +689,7 @@ async function addSOP() {
   if (!s.title) return toast('Ajoute un titre', true);
   if (type !== 'text' && !/^https?:\/\//.test(s.url || '')) return toast('Colle un lien valide (https://…)', true);
   if (type === 'text' && !s.text) return toast('Écris le contenu', true);
-  const ok = await safe(() => W.push('sop', s), 'SOP publiée ✓');
+  const ok = await safe(() => W.push('sop', s), 'SOP publiée');
   if (ok) ['sop-title', 'sop-url', 'sop-pdf', 'sop-text'].forEach(i => { $(i).value = ''; });
 }
 function renderAdminSop() {
@@ -706,10 +706,10 @@ function renderLooms() {
   $('loom-form-card').classList.toggle('hidden', !allowed || isStaff());
   const mine = list(S.looms[ME.id]).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   if (!allowed) { $('looms-list').innerHTML = lockBox('Demandes Loom réservées aux offres Pro et Elite', 'Pose tes questions pendant les calls groupés.'); return; }
-  if (isStaff()) { $('looms-list').innerHTML = '<div style="font-size:13px;color:var(--muted2);">Les demandes des élèves se gèrent dans « Répondre looms ».</div>'; return; }
-  $('looms-list').innerHTML = mine.length ? mine.map(l => `<div class="loom-item"><div class="loom-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:11px;color:var(--muted2);font-family:var(--font-mono);">${esc(fmtAgo(l.createdAt))}</span>${pill(l.status)}</div>
+  if (isStaff()) { $('looms-list').innerHTML = '<div style="font-size:13px;color:var(--muted);">Les demandes des élèves se gèrent dans « Répondre looms ».</div>'; return; }
+  $('looms-list').innerHTML = mine.length ? mine.map(l => `<div class="loom-item"><div class="loom-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:11px;color:var(--muted);">${esc(fmtAgo(l.createdAt))}</span>${pill(l.status)}</div>
     <div class="loom-q" style="margin-top:8px;">${esc(l.question)}</div>
-    ${l.status === 'done' && safeUrl(l.loomUrl) ? `<div class="loom-reply" style="margin-top:10px;">🎬 <a href="${safeUrl(l.loomUrl)}" target="_blank" rel="noopener">Voir la réponse vidéo</a>${l.note ? ' — ' + esc(l.note) : ''}</div>` : ''}</div>`).join('')
+    ${l.status === 'done' && safeUrl(l.loomUrl) ? `<div class="loom-reply" style="margin-top:10px;"> <a href="${safeUrl(l.loomUrl)}" target="_blank" rel="noopener">Voir la réponse vidéo</a>${l.note ? ' — ' + esc(l.note) : ''}</div>` : ''}</div>`).join('')
     : empty('Aucune demande pour le moment', 'video');
 }
 async function submitLoom() {
@@ -718,15 +718,15 @@ async function submitLoom() {
   const ok = await safe(async () => {
     await W.push(`looms/${ME.id}`, { question: q, status: 'pending', createdAt: Date.now() });
     await notifyAdmins('Nouvelle demande Loom', `${ME.name} : ${q.slice(0, 80)}`);
-  }, 'Demande envoyée — Leny te répond en vidéo ✓');
+  }, 'Demande envoyée — Leny te répond en vidéo');
   if (ok) $('loom-q').value = '';
 }
 function renderAdminLooms() {
   const all = flat(S.looms).sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || (b.createdAt || 0) - (a.createdAt || 0));
-  $('admin-looms-list').innerHTML = all.length ? all.map(l => `<div class="loom-item"><div class="loom-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${esc(userName(l.uid))}</strong><span style="display:flex;gap:8px;align-items:center;"><span style="font-size:11px;color:var(--muted2);">${esc(fmtAgo(l.createdAt))}</span>${pill(l.status)}</span></div>
+  $('admin-looms-list').innerHTML = all.length ? all.map(l => `<div class="loom-item"><div class="loom-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${esc(userName(l.uid))}</strong><span style="display:flex;gap:8px;align-items:center;"><span style="font-size:11px;color:var(--muted);">${esc(fmtAgo(l.createdAt))}</span>${pill(l.status)}</span></div>
     <div class="loom-q" style="margin-top:8px;">${esc(l.question)}</div>
-    ${l.status === 'pending' ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><input class="form-input" id="lr-${l.id}" placeholder="Lien Loom de ta réponse" style="flex:1;min-width:200px;margin-bottom:0;"><button class="btn btn-cyan btn-sm" onclick="replyLoom('${l.uid}','${l.id}')">Répondre →</button></div>`
-      : `<div class="loom-reply" style="margin-top:10px;">🎬 <a href="${safeUrl(l.loomUrl)}" target="_blank" rel="noopener">Réponse envoyée</a> <button class="btn btn-ghost btn-sm" style="margin-left:8px;" onclick="delItem('looms/${l.uid}/${l.id}','cette demande')">Supprimer</button></div>`}</div>`).join('')
+    ${l.status === 'pending' ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><input class="form-input" id="lr-${l.id}" placeholder="Lien Loom de ta réponse" style="flex:1;min-width:200px;margin-bottom:0;"><button class="btn btn-cyan btn-sm" onclick="replyLoom('${l.uid}','${l.id}')">Répondre </button></div>`
+      : `<div class="loom-reply" style="margin-top:10px;"> <a href="${safeUrl(l.loomUrl)}" target="_blank" rel="noopener">Réponse envoyée</a> <button class="btn btn-ghost btn-sm" style="margin-left:8px;" onclick="delItem('looms/${l.uid}/${l.id}','cette demande')">Supprimer</button></div>`}</div>`).join('')
     : empty('Aucune demande Loom', 'mail');
 }
 async function replyLoom(uid, id) {
@@ -734,8 +734,8 @@ async function replyLoom(uid, id) {
   if (!/^https?:\/\//.test(url)) return toast('Colle le lien Loom (https://…)', true);
   await safe(async () => {
     await W.update(`looms/${uid}/${id}`, { status: 'done', loomUrl: url, answeredAt: Date.now() });
-    await notify(uid, 'Ta réponse Loom est prête 🎬', 'Leny a répondu à ta question en vidéo.', 'success');
-  }, 'Réponse envoyée ✓');
+    await notify(uid, 'Ta réponse Loom est prête', 'Leny a répondu à ta question en vidéo.', 'success');
+  }, 'Réponse envoyée');
 }
 
 // ══════════════ NOTIFICATIONS ══════════════
@@ -764,7 +764,7 @@ async function changeEmail() {
     await reauth(pass);
     await verifyBeforeUpdateEmail(auth.currentUser, email);
     msg.style.color = 'var(--green)';
-    msg.textContent = `✅ Clique sur le lien envoyé à ${email} pour valider le changement`;
+    msg.textContent = ` Clique sur le lien envoyé à ${email} pour valider le changement`;
     $('s-email-pass').value = '';
   } catch (e) { msg.textContent = fbError(e); }
 }
@@ -779,11 +779,11 @@ async function changePassword() {
   try {
     await reauth(cur); await updatePassword(auth.currentUser, n1);
     ['pwd-current', 'pwd-new', 'pwd-confirm'].forEach(i => { $(i).value = ''; });
-    ok.textContent = '✅ Mot de passe mis à jour'; ok.classList.remove('hidden');
+    ok.textContent = ' Mot de passe mis à jour'; ok.classList.remove('hidden');
   } catch (e) { fail(fbError(e)); }
 }
 function renderSettings() {
-  const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px;"><span style="color:var(--muted2);">${k}</span><span style="text-align:right;">${v}</span></div>`;
+  const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px;"><span style="color:var(--muted);">${k}</span><span style="text-align:right;">${v}</span></div>`;
   $('settings-account-info').innerHTML = row('Prénom', esc(ME.name)) + row('Email', esc(ME.email)) + row('Offre', `<span class="grade-pill grade-${esc(ME.grade)}">${esc(GLABEL[ME.grade])}</span>`) +
     row('Membre depuis', esc(fmtDate(ME.joinedAt))) + (ME.expiresAt ? row('Accès jusqu\'au', esc(fmtDate(ME.expiresAt))) : '') +
     (!isStaff() ? `<div style="margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="startTour()">Revoir le tutoriel</button></div>` : '');
@@ -804,11 +804,11 @@ function renderAdminDash() {
   $('admin-ca-grades').innerHTML = STUDENT_GRADES.map(g => {
     const us = st.filter(u => u.grade === g); const avg = us.length ? us.reduce((s, u) => s + (Number(u.ca) || 0), 0) / us.length : 0;
     const max = Math.max(1, ...STUDENT_GRADES.map(x => { const a = st.filter(u => u.grade === x); return a.length ? a.reduce((s, u) => s + (Number(u.ca) || 0), 0) / a.length : 0; }));
-    return `<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span>${esc(GLABEL[g])} <span style="color:var(--muted2);">(${us.length})</span></span><strong>${esc(money(avg))}</strong></div>
+    return `<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span>${esc(GLABEL[g])} <span style="color:var(--muted);">(${us.length})</span></span><strong>${esc(money(avg))}</strong></div>
       <div class="todo-progress-wrap"><div class="todo-progress-bar" style="width:${Math.round(avg / max * 100)}%"></div></div></div>`;
   }).join('');
   badge('admin-loom-count', pendingLooms.length);
-  $('admin-pending-looms').innerHTML = pendingLooms.length ? pendingLooms.slice(0, 4).map(l => `<div class="notif-item" style="cursor:pointer" onclick="nav('admin-looms')"><div class="notif-title-text">${esc(userName(l.uid))}</div><div class="notif-body">${esc(String(l.question).slice(0, 110))}</div><div class="notif-time">${esc(fmtAgo(l.createdAt))}</div></div>`).join('') : empty('Rien en attente 👌', 'check');
+  $('admin-pending-looms').innerHTML = pendingLooms.length ? pendingLooms.slice(0, 4).map(l => `<div class="notif-item" style="cursor:pointer" onclick="nav('admin-looms')"><div class="notif-title-text">${esc(userName(l.uid))}</div><div class="notif-body">${esc(String(l.question).slice(0, 110))}</div><div class="notif-time">${esc(fmtAgo(l.createdAt))}</div></div>`).join('') : empty('Rien en attente', 'check');
   badge('admin-req-count', pendingReqs.length);
   $('admin-pending-reqs').innerHTML = pendingReqs.length ? pendingReqs.slice(0, 4).map(r => `<div class="notif-item" style="cursor:pointer" onclick="nav('admin-requests')"><div class="notif-title-text">${esc(userName(r.uid))}</div><div class="notif-body">${esc(fmtDate(r.date))} à ${esc(r.time)} · ${esc(tzLine(r.date, r.time, r.tz))}</div></div>`).join('') : empty('Aucune demande', 'calendar');
   const recent = st.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
@@ -824,7 +824,7 @@ function daysInactive(u) { return u.lastSeen ? Math.floor((Date.now() - u.lastSe
 function lastSeenLine(u) {
   const d = daysInactive(u);
   if (d === null) return '<div style="font-size:12px;color:var(--gold);margin-top:4px;">Jamais connecté</div>';
-  return `<div style="font-size:12px;margin-top:4px;color:${d >= 7 ? 'var(--red)' : 'var(--muted2)'};">${d >= 7 ? '⚠️ ' : ''}Dernière connexion : ${esc(fmtAgo(u.lastSeen))}</div>`;
+  return `<div style="font-size:12px;margin-top:4px;color:${d >= 7 ? 'var(--red)' : 'var(--muted)'};">${d >= 7 ? ' ' : ''}Dernière connexion : ${esc(fmtAgo(u.lastSeen))}</div>`;
 }
 function studentStatus(u) { return u.suspended ? 'suspended' : isExpired(u) ? 'expired' : 'active'; }
 function filterPanel() { renderAdminPanel(); }
@@ -838,7 +838,7 @@ function renderAdminPanel() {
     const st = studentStatus(u);
     return `<div class="card" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-        <div><div style="font-size:17px;font-weight:700;">${esc(u.name)}</div><div style="font-size:12px;color:var(--muted2);font-family:var(--font-mono);">${esc(u.email)}</div>${lastSeenLine(u)}</div>
+        <div><div style="font-size:17px;font-weight:700;">${esc(u.name)}</div><div style="font-size:12px;color:var(--muted);">${esc(u.email)}</div>${lastSeenLine(u)}</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span>${st === 'suspended' ? pill('rejected').replace('Refusé', 'Suspendu') : st === 'expired' ? pill('pending').replace('En attente', 'Expiré') : pill('approved').replace('Accepté', 'Actif')}</div></div>
       <div class="form-row col3">
         <div class="fg"><label class="form-label">Offre</label><select class="form-select" onchange="updUser('${u.id}',{grade:this.value})">${STUDENT_GRADES.map(x => `<option value="${x}" ${x === u.grade ? 'selected' : ''}>${GLABEL[x]}</option>`).join('')}</select></div>
@@ -860,10 +860,10 @@ function renderAdminPanel() {
       </div></div>`;
   }).join('') : empty(students().length ? 'Aucun élève ne correspond' : 'Aucun élève pour le moment — clique sur « Créer un élève »', 'users');
 }
-function updUser(uid, data) { safe(() => W.update(`users/${uid}`, data), 'Enregistré ✓'); }
+function updUser(uid, data) { safe(() => W.update(`users/${uid}`, data), 'Enregistré'); }
 function resetUserPass(uid) {
   const u = S.users[uid]; if (!u) return;
-  confirmBox('Envoyer un email ?', `${u.name} va recevoir un email pour choisir un nouveau mot de passe (${u.email}).`, 'Envoyer', () => safe(() => sendPasswordResetEmail(auth, u.email), 'Email envoyé ✓'), false);
+  confirmBox('Envoyer un email ?', `${u.name} va recevoir un email pour choisir un nouveau mot de passe (${u.email}).`, 'Envoyer', () => safe(() => sendPasswordResetEmail(auth, u.email), 'Email envoyé'), false);
 }
 function deleteStudent(uid) {
   const u = S.users[uid]; if (!u) return;
@@ -875,7 +875,7 @@ function deleteStudent(uid) {
 function openAssignTodo(uid) {
   modal(`<div class="modal-title">Assigner une tâche</div><div class="modal-sub" style="margin-bottom:16px;">à ${esc(userName(uid))}</div>
     <div class="fg"><label class="form-label">Tâche</label><input class="form-input" id="at-text" placeholder="ex : Recruter 2 chatteurs"></div>
-    <div class="fg"><label class="form-label">Priorité</label><select class="form-select" id="at-prio"><option value="low">🟢 Simple</option><option value="med">🟡 Important</option><option value="high">🔴 Urgent</option></select></div>
+    <div class="fg"><label class="form-label">Priorité</label><select class="form-select" id="at-prio"><option value="low"> Simple</option><option value="med"> Important</option><option value="high"> Urgent</option></select></div>
     <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:10px;"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button><button class="btn btn-cyan" id="at-ok">Assigner</button></div>`);
   $('at-text').focus();
   $('at-ok').onclick = async () => {
@@ -883,7 +883,7 @@ function openAssignTodo(uid) {
     const ok = await safe(async () => {
       await W.push(`todos/${uid}`, { text, prio: $('at-prio').value, done: false, byAdmin: true, createdAt: Date.now() });
       await notify(uid, 'Nouvelle tâche de Leny', text, 'todo');
-    }, 'Tâche assignée ✓');
+    }, 'Tâche assignée');
     if (ok) closeModal();
   };
 }
@@ -896,7 +896,7 @@ function openNotifyUser(uid) {
     const t = val('nu-title'), b = val('nu-body'); if (!t) return toast('Ajoute un titre', true);
     const targets = uid === '*' ? students().filter(u => !u.suspended).map(u => u.id) : [uid];
     await Promise.all(targets.map(x => notify(x, t, b, 'admin-msg')));
-    toast(`Envoyé à ${targets.length} élève(s) ✓`); closeModal();
+    toast(`Envoyé à ${targets.length} élève(s)`); closeModal();
   };
 }
 function openCreateUserModal() {
@@ -946,15 +946,15 @@ function renderAdminEleves() {
   const st = students().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const invites = list(S.invites).filter(i => !i.used).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   $('eleves-container').innerHTML = `
-    <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><span>🔗 Liens d'invitation</span>
+    <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><span> Liens d'invitation</span>
       <span style="display:flex;gap:6px;flex-wrap:wrap;">${STUDENT_GRADES.map(g => `<button class="btn btn-ghost btn-sm" onclick="createInvite('${g}')">+ ${esc(GLABEL[g].split(' ')[0])}</button>`).join('')}</span></div>
       ${invites.length ? invites.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;">
-        <span><span class="grade-pill grade-${esc(i.grade)}">${esc(GLABEL[i.grade])}</span> ${esc(i.name || '')} <span style="color:var(--muted2);font-size:11px;">${esc(fmtAgo(i.createdAt))}</span></span>
-        <span style="display:flex;gap:6px;"><input id="il-${i.id}" value="${esc(SITE_URL + '#invite-' + i.id)}" readonly style="position:absolute;left:-9999px;"><button class="btn btn-ghost btn-sm" onclick="copyText('il-${i.id}')">Copier</button><button class="btn btn-red btn-sm" onclick="delItem('invites/${i.id}','ce lien')">✕</button></span></div>`).join('')
-        : '<div style="font-size:13px;color:var(--muted2);">Génère un lien et envoie-le à un nouvel élève : il crée son compte lui-même.</div>'}</div>
-    <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>👥 Élèves (${st.length})</span><button class="btn btn-ghost btn-sm" onclick="openNotifyUser('*')">Notifier tout le monde</button></div>
+        <span><span class="grade-pill grade-${esc(i.grade)}">${esc(GLABEL[i.grade])}</span> ${esc(i.name || '')} <span style="color:var(--muted);font-size:11px;">${esc(fmtAgo(i.createdAt))}</span></span>
+        <span style="display:flex;gap:6px;"><input id="il-${i.id}" value="${esc(SITE_URL + '#invite-' + i.id)}" readonly style="position:absolute;left:-9999px;"><button class="btn btn-ghost btn-sm" onclick="copyText('il-${i.id}')">Copier</button><button class="btn btn-red btn-sm" onclick="delItem('invites/${i.id}','ce lien')"></button></span></div>`).join('')
+        : '<div style="font-size:13px;color:var(--muted);">Génère un lien et envoie-le à un nouvel élève : il crée son compte lui-même.</div>'}</div>
+    <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span> Élèves (${st.length})</span><button class="btn btn-ghost btn-sm" onclick="openNotifyUser('*')">Notifier tout le monde</button></div>
       ${st.length ? `<div class="scroll-x"><table class="tbl stack"><thead><tr><th>Élève</th><th>Offre</th><th>Arrivée</th><th style="text-align:right">CA</th><th>Statut</th></tr></thead><tbody>
-        ${st.map(u => `<tr><td><strong>${esc(u.name)}</strong><br><span style="font-size:11px;color:var(--muted2);">${esc(u.email)}</span></td><td>${esc(GLABEL[u.grade])}</td><td style="white-space:nowrap;">${esc(fmtShort(u.joinedAt))}</td><td style="text-align:right;white-space:nowrap;">${esc(money(u.ca))}</td><td>${{ active: 'Actif', suspended: 'Suspendu', expired: 'Expiré' }[studentStatus(u)]}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun élève pour le moment', 'users')}</div>`;
+        ${st.map(u => `<tr><td><strong>${esc(u.name)}</strong><br><span style="font-size:11px;color:var(--muted);">${esc(u.email)}</span></td><td>${esc(GLABEL[u.grade])}</td><td style="white-space:nowrap;">${esc(fmtShort(u.joinedAt))}</td><td style="text-align:right;white-space:nowrap;">${esc(money(u.ca))}</td><td>${{ active: 'Actif', suspended: 'Suspendu', expired: 'Expiré' }[studentStatus(u)]}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun élève pour le moment', 'users')}</div>`;
 }
 
 // ══════════════ ADMIN : SUIVI TÂCHES ══════════════
@@ -967,9 +967,9 @@ function renderAdminTodos() {
     const pct = r.t.length ? Math.round(r.done / r.t.length * 100) : 0;
     return `<div class="card" style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
       <div><strong>${esc(r.u.name)}</strong> <span class="grade-pill grade-${esc(r.u.grade)}">${esc(GLABEL[r.u.grade])}</span></div>
-      <div style="display:flex;gap:10px;align-items:center;"><span style="font-family:var(--font-mono);font-size:12px;color:var(--muted2);">${r.done}/${r.t.length} · ${pct}%</span><button class="btn btn-ghost btn-sm" onclick="openAssignTodo('${r.u.id}')">+ Tâche</button></div></div>
+      <div style="display:flex;gap:10px;align-items:center;"><span style="font-size:12px;color:var(--muted);">${r.done}/${r.t.length} · ${pct}%</span><button class="btn btn-ghost btn-sm" onclick="openAssignTodo('${r.u.id}')">+ Tâche</button></div></div>
       <div class="todo-progress-wrap"><div class="todo-progress-bar" style="width:${pct}%"></div></div>
-      <details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;color:var(--muted2);">Voir les tâches</summary><div style="margin-top:10px;">${r.t.length ? sortTodos(r.t).map(t => todoHtml(t, r.u.id)).join('') : '<div style="font-size:13px;color:var(--muted2);">Aucune tâche</div>'}</div></details></div>`;
+      <details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;color:var(--muted);">Voir les tâches</summary><div style="margin-top:10px;">${r.t.length ? sortTodos(r.t).map(t => todoHtml(t, r.u.id)).join('') : '<div style="font-size:13px;color:var(--muted);">Aucune tâche</div>'}</div></details></div>`;
   }).join('') : empty('Aucun élève', 'list-checks');
 }
 
@@ -979,8 +979,8 @@ async function addVideo() {
   if (!v.title || !/^https?:\/\//.test(v.url)) return toast('Titre et lien (https://…) obligatoires', true);
   const ok = await safe(async () => {
     await W.push('redifs', v);
-    await Promise.all(students().filter(u => !u.suspended && canAccess(v.access, u.grade)).map(u => notify(u.id, 'Nouvelle rediffusion 🎥', v.title, 'video')));
-  }, 'Redif publiée ✓');
+    await Promise.all(students().filter(u => !u.suspended && canAccess(v.access, u.grade)).map(u => notify(u.id, 'Nouvelle rediffusion', v.title, 'video')));
+  }, 'Redif publiée');
   if (ok) ['v-title', 'v-url', 'v-date'].forEach(i => { $(i).value = ''; });
 }
 async function addCall() {
@@ -988,8 +988,8 @@ async function addCall() {
   if (!c.title || !c.date) return toast('Titre et date obligatoires', true);
   const ok = await safe(async () => {
     await W.push('calls', c);
-    await Promise.all(students().filter(u => !u.suspended).map(u => notify(u.id, 'Nouveau call groupé 📅', `${c.title} — ${fmtDate(c.date)} ${c.time}`, 'call')));
-  }, 'Call programmé ✓');
+    await Promise.all(students().filter(u => !u.suspended).map(u => notify(u.id, 'Nouveau call groupé', `${c.title} — ${fmtDate(c.date)} ${c.time}`, 'call')));
+  }, 'Call programmé');
   if (ok) ['c-title', 'c-date', 'c-time', 'c-link'].forEach(i => { $(i).value = ''; });
 }
 async function addPrivateRedif() {
@@ -999,8 +999,8 @@ async function addPrivateRedif() {
   if (!v.title || !/^https?:\/\//.test(v.url)) return toast('Titre et lien (https://…) obligatoires', true);
   const ok = await safe(async () => {
     await W.push(`privateRedifs/${uid}`, v);
-    await notify(uid, 'Ton call privé est disponible 🎥', v.title, 'video');
-  }, 'Redif privée publiée ✓');
+    await notify(uid, 'Ton call privé est disponible', v.title, 'video');
+  }, 'Redif privée publiée');
   if (ok) ['pr-title', 'pr-url', 'pr-date', 'pr-note'].forEach(i => { $(i).value = ''; });
 }
 function renderAdminContenu() {
@@ -1012,10 +1012,10 @@ function renderAdminContenu() {
   const calls = list(S.calls).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const reds = list(S.redifs).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const privs = flat(S.priv).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  const del = (p, l) => `<button class="btn btn-red btn-sm" onclick="event.stopPropagation();delItem('${p}','${l}')">✕</button>`;
-  box.innerHTML = `<div class="card"><div class="card-title">📅 Calls programmés</div>${calls.length ? calls.map(c => callItem(c, del('calls/' + c.id, 'ce call'))).join('') : empty('Aucun call', 'calendar')}</div>
-    <div class="card"><div class="card-title">🎥 Redifs publiées</div>${reds.length ? reds.map(v => videoItem(v, del('redifs/' + v.id, 'cette redif'))).join('') : empty('Aucune redif', 'play-circle')}</div>
-    <div class="card"><div class="card-title">📼 Redifs privées</div>${privs.length ? privs.map(v => videoItem({ ...v, note: userName(v.uid) + (v.note ? ' · ' + v.note : '') }, del(`privateRedifs/${v.uid}/${v.id}`, 'cette redif'))).join('') : empty('Aucune redif privée', 'film')}</div>`;
+  const del = (p, l) => `<button class="btn btn-red btn-sm" onclick="event.stopPropagation();delItem('${p}','${l}')"></button>`;
+  box.innerHTML = `<div class="card"><div class="card-title"> Calls programmés</div>${calls.length ? calls.map(c => callItem(c, del('calls/' + c.id, 'ce call'))).join('') : empty('Aucun call', 'calendar')}</div>
+    <div class="card"><div class="card-title"> Redifs publiées</div>${reds.length ? reds.map(v => videoItem(v, del('redifs/' + v.id, 'cette redif'))).join('') : empty('Aucune redif', 'play-circle')}</div>
+    <div class="card"><div class="card-title"> Redifs privées</div>${privs.length ? privs.map(v => videoItem({ ...v, note: userName(v.uid) + (v.note ? ' · ' + v.note : '') }, del(`privateRedifs/${v.uid}/${v.id}`, 'cette redif'))).join('') : empty('Aucune redif privée', 'film')}</div>`;
 }
 
 // ══════════════ ADMIN : DEMANDES DE CALLS ══════════════
@@ -1027,8 +1027,8 @@ async function decideRequest(uid, id, status) {
   const r = S.requests[uid]?.[id]; if (!r) return;
   await safe(async () => {
     await W.update(`requests/${uid}/${id}`, { status, decidedAt: Date.now() });
-    await notify(uid, status === 'approved' ? 'Call 1-1 confirmé ✅' : 'Demande de call refusée', `${fmtDate(r.date)} à ${r.time}`, 'call');
-  }, status === 'approved' ? 'Call accepté ✓' : 'Demande refusée');
+    await notify(uid, status === 'approved' ? 'Call 1-1 confirmé' : 'Demande de call refusée', `${fmtDate(r.date)} à ${r.time}`, 'call');
+  }, status === 'approved' ? 'Call accepté' : 'Demande refusée');
 }
 function openCounter(uid, id) {
   modal(`<div class="modal-title">Proposer un autre créneau</div><div class="modal-sub" style="margin-bottom:16px;">pour ${esc(userName(uid))} (heure France)</div>
@@ -1041,7 +1041,7 @@ function openCounter(uid, id) {
     const ok = await safe(async () => {
       await W.update(`requests/${uid}/${id}`, { status: 'counter', counterDate: d, counterTime: t, adminNote: val('co-note') });
       await notify(uid, 'Nouveau créneau proposé', `${fmtDate(d)} à ${t} (heure France) — réponds dans ton calendrier`, 'call');
-    }, 'Proposition envoyée ✓');
+    }, 'Proposition envoyée');
     if (ok) closeModal();
   };
 }
@@ -1051,7 +1051,7 @@ function openMeetLink(uid, id) {
     <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:10px;"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button><button class="btn btn-cyan" id="ml-ok">Enregistrer</button></div>`);
   $('ml-ok').onclick = async () => {
     const link = val('ml-url'); if (!/^https?:\/\//.test(link)) return toast('Lien invalide', true);
-    const ok = await safe(async () => { await W.update(`requests/${uid}/${id}`, { link }); await notify(uid, 'Lien de ton call 1-1', 'Le lien est disponible dans ton calendrier.', 'call'); }, 'Lien enregistré ✓');
+    const ok = await safe(async () => { await W.update(`requests/${uid}/${id}`, { link }); await notify(uid, 'Lien de ton call 1-1', 'Le lien est disponible dans ton calendrier.', 'call'); }, 'Lien enregistré');
     if (ok) closeModal();
   };
 }
@@ -1077,7 +1077,7 @@ function updateInstallmentPreview() {
     html += `<div class="form-row col2 inst-row"><div class="fg"><label class="form-label">Versement ${i + 1} ($)</label><input class="form-input inst-amt" type="number" min="0" value="${esc(prev[i]?.a || '')}" oninput="updateInstallmentTotal()"></div>
       <div class="fg"><label class="form-label">Échéance</label><input class="form-input inst-due" type="date" value="${esc(prev[i]?.d || ymd(d))}"></div></div>`;
   }
-  $('installment-rows').innerHTML = html + `<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted2);"><input type="checkbox" id="ob-first-paid" checked> Le 1er versement est déjà encaissé</label>`;
+  $('installment-rows').innerHTML = html + `<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);"><input type="checkbox" id="ob-first-paid" checked> Le 1er versement est déjà encaissé</label>`;
   updateInstallmentTotal();
 }
 function updateInstallmentTotal() {
@@ -1099,14 +1099,14 @@ async function submitOnboarding() {
     $('ob-installments').value = '1'; $('installment-rows').innerHTML = ''; updateInstallmentPreview();
     showCredentials(name, email, r.password);
   } catch (e) { toast(fbError(e), true); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = 'Créer le compte et enregistrer →'; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = 'Créer le compte et enregistrer '; } }
 }
 function togglePaid(uid, idx) {
   const p = S.payments[uid]; if (!p) return;
   const inst = Array.isArray(p.installments) ? [...p.installments] : Object.values(p.installments || {});
   const i = inst[idx]; if (!i) return;
   inst[idx] = { ...i, paid: !i.paid, paidAt: !i.paid ? Date.now() : null };
-  safe(() => W.set(`payments/${uid}/installments`, inst), !i.paid ? 'Paiement encaissé ✓' : 'Marqué non payé');
+  safe(() => W.set(`payments/${uid}/installments`, inst), !i.paid ? 'Paiement encaissé' : 'Marqué non payé');
 }
 function openPaymentSetup(uid) {
   modal(`<div class="modal-title">Plan de paiement</div><div class="modal-sub" style="margin-bottom:16px;">${esc(userName(uid))}</div>
@@ -1118,7 +1118,7 @@ function openPaymentSetup(uid) {
     const amt = Number(val('ps-amt')), n = Number($('ps-n').value), start = parseDay($('ps-start').value);
     if (!amt || !start) return toast('Montant et date obligatoires', true);
     const installments = Array.from({ length: n }, (_, i) => { const d = new Date(start); d.setMonth(d.getMonth() + i); return { amount: amt, due: ymd(d), paid: false, paidAt: null }; });
-    const ok = await safe(() => W.set(`payments/${uid}`, { installments, closerId: ME.id, closerName: ME.name, createdAt: Date.now() }), 'Plan enregistré ✓');
+    const ok = await safe(() => W.set(`payments/${uid}`, { installments, closerId: ME.id, closerName: ME.name, createdAt: Date.now() }), 'Plan enregistré');
     if (ok) closeModal();
   };
 }
@@ -1130,15 +1130,15 @@ function renderPayments() {
     .filter(r => f === 'all' || (r.p && ((f === 'pending' && r.p.left > 0) || (f === 'paid' && r.p.left <= 0) || (f === 'overdue' && r.p.overdue.length))))
     .sort((a, b) => ((b.p?.overdue.length || 0) - (a.p?.overdue.length || 0)) || a.u.name.localeCompare(b.u.name));
   $('payments-list').innerHTML = rows.length ? rows.map(({ u, p }) => {
-    if (!p) return `<div class="card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><strong>${esc(u.name)}</strong> <span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span><div style="font-size:12px;color:var(--muted2);">Aucun plan de paiement</div></div><button class="btn btn-ghost btn-sm" onclick="openPaymentSetup('${u.id}')">Créer le plan</button></div>`;
+    if (!p) return `<div class="card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><strong>${esc(u.name)}</strong> <span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span><div style="font-size:12px;color:var(--muted);">Aucun plan de paiement</div></div><button class="btn btn-ghost btn-sm" onclick="openPaymentSetup('${u.id}')">Créer le plan</button></div>`;
     const pct = p.total ? Math.round(p.paid / p.total * 100) : 0;
     return `<div class="card" style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-      <div><strong>${esc(u.name)}</strong> <span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span>${p.overdue.length ? ' <span class="status-pill sp-rejected">En retard</span>' : ''}<div style="font-size:12px;color:var(--muted2);">Closer : ${esc(p.closerName || '—')}</div></div>
-      <div style="text-align:right;"><strong>${esc(money(p.paid))}</strong> <span style="color:var(--muted2);">/ ${esc(money(p.total))}</span></div></div>
+      <div><strong>${esc(u.name)}</strong> <span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span>${p.overdue.length ? ' <span class="status-pill sp-rejected">En retard</span>' : ''}<div style="font-size:12px;color:var(--muted);">Closer : ${esc(p.closerName || '—')}</div></div>
+      <div style="text-align:right;"><strong>${esc(money(p.paid))}</strong> <span style="color:var(--muted);">/ ${esc(money(p.total))}</span></div></div>
       <div class="todo-progress-wrap"><div class="todo-progress-bar" style="width:${pct}%;${pct >= 100 ? 'background:var(--green)' : ''}"></div></div>
       <div style="margin-top:10px;">${p.inst.map((i, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;">
-        <span>Versement ${idx + 1} · <strong style="white-space:nowrap;">${esc(money(i.amount))}</strong> · <span style="white-space:nowrap;color:${!i.paid && i.due < todayStr() ? 'var(--red)' : 'var(--muted2)'}">${esc(fmtShort(i.due))}</span></span>
-        <button class="btn ${i.paid ? 'btn-green' : 'btn-ghost'} btn-sm" onclick="togglePaid('${u.id}',${idx})">${i.paid ? '✓ Encaissé' : 'Marquer encaissé'}</button></div>`).join('')}</div></div>`;
+        <span>Versement ${idx + 1} · <strong style="white-space:nowrap;">${esc(money(i.amount))}</strong> · <span style="white-space:nowrap;color:${!i.paid && i.due < todayStr() ? 'var(--red)' : 'var(--muted)'}">${esc(fmtShort(i.due))}</span></span>
+        <button class="btn ${i.paid ? 'btn-green' : 'btn-ghost'} btn-sm" onclick="togglePaid('${u.id}',${idx})">${i.paid ? ' Encaissé' : 'Marquer encaissé'}</button></div>`).join('')}</div></div>`;
   }).join('') : empty('Aucun élève', 'credit-card');
 }
 function renderCloserDash() {
@@ -1149,7 +1149,7 @@ function renderCloserDash() {
   const kpi = (n, l, c = 'var(--cyan)') => `<div class="stat-card"><div class="stat-num" style="color:${c}">${n}</div><div class="stat-label">${l}</div></div>`;
   $('closer-kpis').innerHTML = kpi(students().filter(u => (u.joinedAt || '').startsWith(m)).length, 'Nouveaux ce mois') + kpi(esc(money(pays.reduce((s, p) => s + p.paid, 0))), 'Encaissé', 'var(--green)') +
     kpi(esc(money(pays.reduce((s, p) => s + p.left, 0))), 'Reste à encaisser', 'var(--gold)') + kpi(od.length, 'Versements en retard', 'var(--red)');
-  $('closer-relances').innerHTML = od.length ? od.sort((a, b) => a.due.localeCompare(b.due)).map(i => `<div class="notif-item unread-warn" style="cursor:pointer" onclick="nav('closer-payments')"><div class="notif-title-text">${esc(userName(i.uid))} — ${esc(money(i.amount))}</div><div class="notif-body">Échéance dépassée : ${esc(fmtDate(i.due))}</div></div>`).join('') : empty('Aucune relance 👌', 'check');
+  $('closer-relances').innerHTML = od.length ? od.sort((a, b) => a.due.localeCompare(b.due)).map(i => `<div class="notif-item unread-warn" style="cursor:pointer" onclick="nav('closer-payments')"><div class="notif-title-text">${esc(userName(i.uid))} — ${esc(money(i.amount))}</div><div class="notif-body">Échéance dépassée : ${esc(fmtDate(i.due))}</div></div>`).join('') : empty('Aucune relance', 'check');
   const recent = pays.flatMap(p => p.inst.filter(i => i.paid).map(i => ({ ...i, uid: p.uid }))).sort((a, b) => (b.paidAt || 0) - (a.paidAt || 0)).slice(0, 6);
   $('closer-recent-pays').innerHTML = recent.length ? recent.map(i => `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px;"><span>${esc(userName(i.uid))}</span><strong style="color:var(--green);white-space:nowrap;">${esc(money(i.amount))}</strong></div>`).join('') : empty('Aucun paiement encaissé', 'credit-card');
 }
@@ -1159,15 +1159,15 @@ function renderOnboarding() {
 }
 
 // ══════════════ MUR DES VICTOIRES ══════════════
-const WIN_CAT = { ca: ['💰', 'Palier de CA'], model: ['🤝', 'Modèle signée'], team: ['👥', 'Équipe'], first: ['🚀', 'Premier résultat'], other: ['⭐', 'Victoire'] };
+const WIN_CAT = { ca: ['trending-up', 'Palier de CA'], model: ['handshake', 'Modèle signée'], team: ['users', 'Équipe'], first: ['flag', 'Premier résultat'], other: ['award', 'Victoire'] };
 async function postWin() {
   const title = val('win-title');
   if (!title) return toast('Écris ta victoire', true);
   const w = { uid: ME.id, name: ME.name || 'Élève', grade: ME.grade, cat: $('win-cat').value, title: title.slice(0, 120), text: $('win-text').value.trim().slice(0, 1500), amount: Number(val('win-amount')) || 0, createdAt: Date.now() };
   const ok = await safe(async () => {
     await W.push('wins', w);
-    if (!isAdmin()) await notifyAdmins('Nouvelle victoire 🏆', `${w.name} : ${w.title}`);
-  }, 'Victoire publiée 🏆');
+    if (!isAdmin()) await notifyAdmins('Nouvelle victoire', `${w.name} : ${w.title}`);
+  }, 'Victoire publiée');
   if (ok) ['win-title', 'win-text', 'win-amount'].forEach(i => { $(i).value = ''; });
 }
 function likeWin(id) {
@@ -1183,29 +1183,29 @@ function renderWins() {
   const thisMonth = all.filter(w => ymd(new Date(w.createdAt || 0)).slice(0, 7) === m);
   const cnt = w => Object.keys(w.likes || {}).length;
   const top = [...thisMonth].sort((a, b) => cnt(b) - cnt(a) || (b.amount || 0) - (a.amount || 0))[0];
-  $('win-filters').innerHTML = [['all', 'Toutes'], ['mine', 'Les miennes'], ...Object.entries(WIN_CAT).map(([k, v]) => [k, v[0] + ' ' + v[1]])]
-    .map(([k, l]) => `<button class="btn ${winFilter === k ? 'btn-cyan' : 'btn-ghost'} btn-sm" onclick="setWinFilter('${k}')">${esc(l)}</button>`).join('');
+  $('win-filters').innerHTML = [['all', 'Toutes'], ['mine', 'Les miennes'], ...Object.entries(WIN_CAT).map(([k, v]) => [k, v[1]])]
+    .map(([k, l]) => `<button class="btn btn-ghost btn-sm" style="${winFilter === k ? 'border-color:var(--silver);background:rgba(214,221,230,.08)' : ''}" onclick="setWinFilter('${k}')">${esc(l)}</button>`).join('');
   const shown = all.filter(w => winFilter === 'all' || (winFilter === 'mine' ? w.uid === ME.id : w.cat === winFilter));
   const card = (w, featured) => {
     const [ic, lab] = WIN_CAT[w.cat] || WIN_CAT.other;
     const n = cnt(w), mine = !!(w.likes && w.likes[ME.id]);
     const canDel = isAdmin() || w.uid === ME.id;
-    return `<div class="card" style="margin-bottom:14px;${featured ? 'border-color:rgba(240,180,41,0.45);box-shadow:0 0 40px rgba(240,180,41,0.08);' : ''}">
-      ${featured ? '<div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:10px;">🏆 VICTOIRE DU MOIS</div>' : ''}
+    return `<div class="card" style="margin-bottom:14px;${featured ? 'border-color:var(--line-strong);background:linear-gradient(180deg,rgba(19,34,58,.7),rgba(10,21,37,.6));' : ''}">
+      ${featured ? '<div style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--bg);background:var(--chrome);padding:3px 9px;border-radius:6px;margin-bottom:12px;">Victoire du mois</div>' : ''}
       <div style="display:flex;gap:14px;align-items:flex-start;">
-        <div style="font-size:28px;line-height:1;flex-shrink:0;">${ic}</div>
+        <div class="video-thumb"><i data-lucide="${ic}"></i></div>
         <div style="flex:1;min-width:0;">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><strong>${esc(w.name)}</strong><span class="grade-pill grade-${esc(w.grade)}">${esc((GLABEL[w.grade] || '').split(' ')[0])}</span><span style="font-size:11px;color:var(--muted2);">${esc(lab)} · ${esc(fmtAgo(w.createdAt))}</span></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><strong>${esc(w.name)}</strong><span class="grade-pill grade-${esc(w.grade)}">${esc((GLABEL[w.grade] || '').split(' ')[0])}</span><span style="font-size:11px;color:var(--muted);">${esc(lab)} · ${esc(fmtAgo(w.createdAt))}</span></div>
           <div style="font-size:17px;font-weight:700;line-height:1.35;">${esc(w.title)}</div>
-          ${w.amount ? `<div style="font-size:22px;font-weight:800;color:var(--green);margin-top:6px;white-space:nowrap;">${esc(money(w.amount))}</div>` : ''}
-          ${w.text ? `<div style="font-size:13.5px;color:var(--muted2);line-height:1.65;margin-top:8px;white-space:pre-wrap;">${esc(w.text)}</div>` : ''}
+          ${w.amount ? `<div style="font-size:22px;font-weight:600;letter-spacing:-.5px;color:var(--white);margin-top:6px;white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(money(w.amount))}</div>` : ''}
+          ${w.text ? `<div style="font-size:13.5px;color:var(--muted);line-height:1.65;margin-top:8px;white-space:pre-wrap;">${esc(w.text)}</div>` : ''}
           <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
-            <button class="btn ${mine ? 'btn-cyan' : 'btn-ghost'} btn-sm" onclick="likeWin('${w.id}')">🔥 ${n || ''}</button>
+            <button class="btn btn-ghost btn-sm" style="${mine ? 'border-color:var(--silver);color:var(--white)' : 'color:var(--muted)'}" onclick="likeWin('${w.id}')" aria-label="Applaudir"><i data-lucide="flame" style="width:15px;height:15px"></i> ${n || ''}</button>
             ${canDel ? `<button class="btn btn-ghost btn-sm" onclick="delItem('wins/${w.id}','cette victoire')">Supprimer</button>` : ''}
           </div></div></div></div>`;
   };
   $('wins-list').innerHTML = (winFilter === 'all' && top && cnt(top) > 0 ? card(top, true) : '') +
-    (shown.length ? shown.filter(w => !(winFilter === 'all' && top && cnt(top) > 0 && w.id === top.id)).map(w => card(w, false)).join('') : empty('Aucune victoire ici pour le moment — sois le premier 🏆', 'trophy'));
+    (shown.length ? shown.filter(w => !(winFilter === 'all' && top && cnt(top) > 0 && w.id === top.id)).map(w => card(w, false)).join('') : empty('Aucune victoire ici pour le moment. Sois le premier à partager la tienne.', 'trophy'));
 }
 
 // ══════════════ RENDU PAR PAGE ══════════════
@@ -1219,22 +1219,23 @@ const RENDER = {
 
 // ══════════════ TUTORIEL ══════════════
 const TOUR = [
-  { icon: '👋', label: 'Bienvenue', title: 'Ton espace accompagnement', body: 'Tout ce dont tu as besoin pour construire ton agence OFM est ici. Petit tour rapide en 30 secondes.' },
-  { icon: '✅', label: 'Dashboard', title: 'Tes tâches et tes chiffres', body: 'Ajoute tes tâches, coche-les au fur et à mesure, et mets à jour ton <strong>CA, tes modèles et tes chatteurs</strong> chaque semaine. Leny peut aussi t\'assigner des tâches.' },
-  { icon: '📅', label: 'Calendrier', title: 'Les calls', body: 'Retrouve les <strong>calls groupés</strong> avec leur lien. En Elite, clique sur un jour pour demander un <strong>call 1-1</strong>.' },
-  { icon: '🎥', label: 'Contenu', title: 'Rediffusions et SOP', body: 'Tous les replays des calls et les <strong>procédures</strong> (vidéos, PDF, textes) classées par thème.' },
-  { icon: '🏆', label: 'Communauté', title: 'Mur des victoires', body: 'Partage chaque résultat (premier client, palier de CA, modèle signée) et encourage les autres avec un 🔥.' },
-  { icon: '💬', label: 'Support', title: 'Demandes Loom', body: 'Bloqué sur un point ? Pose ta question, Leny te répond <strong>en vidéo</strong>. Tu es notifié dès que c\'est prêt.' }
+  { icon: 'hand', label: 'Bienvenue', title: 'Ton espace accompagnement', body: 'Tout ce dont tu as besoin pour construire ton agence OFM est ici. Petit tour rapide en 30 secondes.' },
+  { icon: 'list-checks', label: 'Dashboard', title: 'Tes tâches et tes chiffres', body: 'Ajoute tes tâches, coche-les au fur et à mesure, et mets à jour ton <strong>CA, tes modèles et tes chatteurs</strong> chaque semaine. Leny peut aussi t\'assigner des tâches.' },
+  { icon: 'calendar', label: 'Calendrier', title: 'Les calls', body: 'Retrouve les <strong>calls groupés</strong> avec leur lien. En Elite, clique sur un jour pour demander un <strong>call 1-1</strong>.' },
+  { icon: 'play-circle', label: 'Contenu', title: 'Rediffusions et SOP', body: 'Tous les replays des calls et les <strong>procédures</strong> (vidéos, PDF, textes) classées par thème.' },
+  { icon: 'trophy', label: 'Communauté', title: 'Mur des victoires', body: 'Partage chaque résultat (premier client, palier de CA, modèle signée) et encourage les autres avec un.' },
+  { icon: 'message-circle', label: 'Support', title: 'Demandes Loom', body: 'Bloqué sur un point ? Pose ta question, Leny te répond <strong>en vidéo</strong>. Tu es notifié dès que c\'est prêt.' }
 ];
 let tourStep = 0;
 function startTour() { tourStep = 0; $('tour-overlay').classList.remove('hidden'); renderTour(); }
 function renderTour() {
   const s = TOUR[tourStep];
   $('tour-progress').innerHTML = TOUR.map((_, i) => `<div class="tour-dot ${i <= tourStep ? 'done' : ''}"></div>`).join('');
-  $('tour-content').innerHTML = `<div class="tour-step-icon" style="font-size:34px;">${s.icon}</div><div class="tour-step-label">${s.label}</div><div class="tour-step-title">${s.title}</div><div class="tour-step-body">${s.body}</div>`;
+  $('tour-content').innerHTML = `<div class="tour-step-icon"><i data-lucide="${s.icon}"></i></div><div class="tour-step-label">${s.label}</div><div class="tour-step-title">${s.title}</div><div class="tour-step-body">${s.body}</div>`;
   $('tour-counter').textContent = `${tourStep + 1}/${TOUR.length}`;
   $('tour-prev').style.display = tourStep ? '' : 'none';
-  $('tour-next').textContent = tourStep === TOUR.length - 1 ? "C'est parti →" : 'Suivant →';
+  $('tour-next').textContent = tourStep === TOUR.length - 1 ? "C'est parti" : 'Suivant';
+  icons();
 }
 function tourNext() { if (tourStep < TOUR.length - 1) { tourStep++; renderTour(); } else skipTour(); }
 function tourPrev() { if (tourStep > 0) { tourStep--; renderTour(); } }
@@ -1283,8 +1284,7 @@ Object.assign(window, {
 });
 
 // ══════════════ DÉMARRAGE ══════════════
-try { applyTheme(localStorage.getItem('lenyofm-theme') || 'dark'); } catch (e) { applyTheme('dark'); }
-particles();
+document.body.classList.remove('theme-light');
 checkInvite();
 addEventListener('hashchange', () => { if (!ME && /^#invite-/.test(location.hash)) checkInvite(); });
 $('menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('nav-open'));
