@@ -450,7 +450,7 @@ function renderDashboard() {
   $('dash-title').textContent = `Bonjour ${ME.name || ''}`;
   const days = ME.joinedAt ? Math.max(0, Math.round((Date.now() - parseDay(ME.joinedAt)) / 86400000)) : 0;
   let desc = `${GLABEL[ME.grade] || ''} · Jour ${days + 1} de ton accompagnement`;
-  if (ME.expiresAt) desc += isExpired(ME) ? ' · accès expiré' : ` · accès jusqu'au ${fmtDate(ME.expiresAt)}`;
+  if (ME.expiresAt) desc += isExpired(ME) ? ' · accompagnement terminé (SOP, rediffusions et calls groupés toujours accessibles)' : ` · accompagnement jusqu'au ${fmtDate(ME.expiresAt)}`;
   $('dash-desc').textContent = desc;
   const calls = upcomingCalls();
   $('s-videos').textContent = myRedifs().length + myPriv().length;
@@ -580,7 +580,7 @@ function renderCalendar() {
   $('cal-official-list').innerHTML = calls.length ? calls.map(c => callItem(c)).join('') : empty('Aucun call groupé programmé', 'calendar');
 
   const qi = isStaff() ? null : quotaInfo();
-  $('cal-quota-badge').textContent = qi ? qi.label : '';
+  $('cal-quota-badge').textContent = qi ? (isExpired(ME) ? 'Calls 1-1 terminés' : qi.label) : '';
   $('cal-desc').textContent = isStaff() ? 'Consulte le planning des calls' : 'Clique sur un jour pour demander un call 1-1';
   if (isStaff()) { $('cal-reqs').innerHTML = `<div style="font-size:13px;color:var(--muted);">Les demandes des élèves se gèrent dans <a href="#admin-requests" onclick="nav('admin-requests');return false;" style="color:var(--cyan)">Demandes calls</a>.</div>`; return; }
   const mine = list(S.requests[ME.id]).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -618,7 +618,7 @@ function reqItem(r, adminView) {
 function calClick(ds) {
   if (isStaff()) return;
   if (ds < todayStr()) return toast('Choisis une date à venir');
-  if (isExpired(ME)) return toast('Ton accès a expiré', true);
+  if (isExpired(ME)) return toast('Ton accompagnement est terminé : les calls 1-1 ne sont plus disponibles. Tu gardes l\'accès aux SOP, aux rediffusions et aux calls groupés.', true);
   const qi = quotaInfo();
   if (!qi.ok) return toast(`${qi.label} (offre ${GLABEL[ME.grade].split(' ')[0]} : 1 call toutes les 3 semaines, illimité en Elite)`, true);
   modal(`<div class="modal-title">Demander un call 1-1</div><div class="modal-sub" style="margin-bottom:16px;">${esc(fmtDate(ds))} · ${qi.unlimited ? 'calls illimités avec Elite' : 'ton offre inclut 1 call toutes les 3 semaines'}</div>
@@ -710,7 +710,7 @@ function delItem(path, label) { confirmBox('Supprimer ?', `Supprimer ${label} d�
 // ══════════════ LOOMS ══════════════
 function renderLooms() {
   const allowed = level(ME.grade) >= 2;
-  $('loom-form-card').classList.toggle('hidden', !allowed || isStaff());
+  $('loom-form-card').classList.toggle('hidden', !allowed || isStaff() || isExpired(ME));
   const mine = list(S.looms[ME.id]).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   if (!allowed) { $('looms-list').innerHTML = lockBox('Demandes Loom réservées aux offres Pro et Elite', 'Pose tes questions pendant les calls groupés.'); return; }
   if (isStaff()) { $('looms-list').innerHTML = '<div style="font-size:13px;color:var(--muted);">Les demandes des élèves se gèrent dans « Répondre looms ».</div>'; return; }
@@ -721,7 +721,7 @@ function renderLooms() {
 }
 async function submitLoom() {
   const q = $('loom-q').value.trim(); if (!q) return toast('Écris ta question', true);
-  if (isExpired(ME)) return toast('Ton accès a expiré', true);
+  if (isExpired(ME)) return toast('Ton accompagnement est terminé : les demandes Loom ne sont plus disponibles.', true);
   const ok = await safe(async () => {
     await W.push(`looms/${ME.id}`, { question: q, status: 'pending', createdAt: Date.now() });
     await notifyAdmins('Nouvelle demande Loom', `${ME.name} : ${q.slice(0, 80)}`);
@@ -792,7 +792,7 @@ async function changePassword() {
 function renderSettings() {
   const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px;"><span style="color:var(--muted);">${k}</span><span style="text-align:right;">${v}</span></div>`;
   $('settings-account-info').innerHTML = row('Prénom', esc(ME.name)) + row('Email', esc(ME.email)) + row('Offre', `<span class="grade-pill grade-${esc(ME.grade)}">${esc(GLABEL[ME.grade])}</span>`) +
-    row('Membre depuis', esc(fmtDate(ME.joinedAt))) + (ME.expiresAt ? row('Accès jusqu\'au', esc(fmtDate(ME.expiresAt))) : '') +
+    row('Membre depuis', esc(fmtDate(ME.joinedAt))) + (ME.expiresAt ? row('Fin de l\'accompagnement', esc(fmtDate(ME.expiresAt))) : '') +
     (!isStaff() ? `<div style="margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="startTour()">Revoir le tutoriel</button></div>` : '');
 }
 
@@ -846,11 +846,11 @@ function renderAdminPanel() {
     return `<div class="card" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
         <div><div style="font-size:17px;font-weight:700;">${esc(u.name)}</div><div style="font-size:12px;color:var(--muted);">${esc(u.email)}</div>${lastSeenLine(u)}</div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span>${st === 'suspended' ? pill('rejected').replace('Refusé', 'Suspendu') : st === 'expired' ? pill('pending').replace('En attente', 'Expiré') : pill('approved').replace('Accepté', 'Actif')}</div></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="grade-pill grade-${esc(u.grade)}">${esc(GLABEL[u.grade])}</span>${st === 'suspended' ? pill('rejected').replace('Refusé', 'Suspendu') : st === 'expired' ? pill('pending').replace('En attente', 'Terminé') : pill('approved').replace('Accepté', 'Actif')}</div></div>
       <div class="form-row col3">
         <div class="fg"><label class="form-label">Offre</label><select class="form-select" onchange="updUser('${u.id}',{grade:this.value})">${STUDENT_GRADES.map(x => `<option value="${x}" ${x === u.grade ? 'selected' : ''}>${GLABEL[x]}</option>`).join('')}</select></div>
         <div class="fg"><label class="form-label">CA / mois ($)</label><input class="form-input" type="number" value="${esc(u.ca || 0)}" onchange="updUser('${u.id}',{ca:Number(this.value)||0})"></div>
-        <div class="fg"><label class="form-label">Accès jusqu'au</label><input class="form-input" type="date" value="${esc(u.expiresAt || '')}" onchange="updUser('${u.id}',{expiresAt:this.value})"></div>
+        <div class="fg"><label class="form-label">Fin de l'accompagnement</label><input class="form-input" type="date" autocomplete="off" value="${esc(u.expiresAt || '')}" onchange="updUser('${u.id}',{expiresAt:this.value})"></div>
       </div>
       <div class="form-row col3">
         <div class="fg"><label class="form-label">Calls 1-1</label><div style="padding:11px 0;font-size:13.5px;">${esc(quotaInfo(u.id).label)}</div></div>
@@ -912,7 +912,7 @@ function openCreateUserModal() {
     <div class="fg"><label class="form-label">Email</label><input class="form-input" id="cu-email" type="email"></div></div>
     <div class="form-row col2"><div class="fg"><label class="form-label">Offre</label><select class="form-select" id="cu-grade">${STUDENT_GRADES.map(g => `<option value="${g}">${GLABEL[g]}</option>`).join('')}</select></div>
     <div class="fg"><label class="form-label">Mot de passe (vide = généré)</label><input class="form-input" id="cu-pass" placeholder="auto"></div></div>
-    <div class="fg"><label class="form-label">Accès jusqu'au (optionnel)</label><input class="form-input" id="cu-exp" type="date"></div>
+    <div class="fg"><label class="form-label">Fin de l'accompagnement (optionnel)</label><input class="form-input" id="cu-exp" type="date" autocomplete="off" min="${todayStr()}"></div>
     <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
       <button class="btn btn-ghost" id="cu-invite">Générer un lien d'invitation</button>
       <button class="btn btn-cyan" id="cu-ok">Créer le compte</button></div>`);
@@ -920,6 +920,7 @@ function openCreateUserModal() {
     const name = val('cu-name'), email = val('cu-email'), pass = val('cu-pass');
     if (!name || !email) return toast('Prénom et email obligatoires', true);
     if (pass && pass.length < 6) return toast('Mot de passe : 6 caractères minimum', true);
+    if ($('cu-exp').value && $('cu-exp').value < todayStr()) return toast('La date de fin d\'accompagnement est déjà passée', true);
     $('cu-ok').disabled = true; $('cu-ok').textContent = 'Création…';
     try {
       const r = await createStudent({ name, email, pass, grade: $('cu-grade').value, expiresAt: $('cu-exp').value });
@@ -961,7 +962,7 @@ function renderAdminEleves() {
         : '<div style="font-size:13px;color:var(--muted);">Génère un lien et envoie-le à un nouvel élève : il crée son compte lui-même.</div>'}</div>
     <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span> Élèves (${st.length})</span><button class="btn btn-ghost btn-sm" onclick="openNotifyUser('*')">Notifier tout le monde</button></div>
       ${st.length ? `<div class="scroll-x"><table class="tbl stack"><thead><tr><th>Élève</th><th>Offre</th><th>Arrivée</th><th style="text-align:right">CA</th><th>Statut</th></tr></thead><tbody>
-        ${st.map(u => `<tr><td><strong>${esc(u.name)}</strong><br><span style="font-size:11px;color:var(--muted);">${esc(u.email)}</span></td><td>${esc(GLABEL[u.grade])}</td><td style="white-space:nowrap;">${esc(fmtShort(u.joinedAt))}</td><td style="text-align:right;white-space:nowrap;">${esc(money(u.ca))}</td><td>${{ active: 'Actif', suspended: 'Suspendu', expired: 'Expiré' }[studentStatus(u)]}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun élève pour le moment', 'users')}</div>`;
+        ${st.map(u => `<tr><td><strong>${esc(u.name)}</strong><br><span style="font-size:11px;color:var(--muted);">${esc(u.email)}</span></td><td>${esc(GLABEL[u.grade])}</td><td style="white-space:nowrap;">${esc(fmtShort(u.joinedAt))}</td><td style="text-align:right;white-space:nowrap;">${esc(money(u.ca))}</td><td>${{ active: 'Actif', suspended: 'Suspendu', expired: 'Terminé' }[studentStatus(u)]}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun élève pour le moment', 'users')}</div>`;
 }
 
 // ══════════════ ADMIN : SUIVI TÂCHES ══════════════
