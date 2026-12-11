@@ -352,7 +352,7 @@ async function createStudent({ name, email, pass, grade, ca = 0, joinedAt, notes
     suspended: false, notes, createdAt: Date.now(), createdBy: ME.id,
     callQuota: DEFAULT_QUOTA[grade] ?? 0, expiresAt
   });
-  await notify(uid, 'Bienvenue dans l\'accompagnement', 'Ton espace est prêt. Commence par le tutoriel et ajoute tes premières tâches.', 'success');
+  if (STUDENT_GRADES.includes(grade)) await notify(uid, 'Bienvenue dans l\'accompagnement', 'Ton espace est prêt. Commence par le tutoriel et ajoute tes premières tâches.', 'success');
   return { uid, password };
 }
 function showCredentials(name, email, password) {
@@ -976,6 +976,7 @@ async function addEleve() {
   if (!name || !email) return toast('Prénom et email obligatoires', true);
   if (pass && pass.length < 6) return toast('Mot de passe : 6 caractères minimum', true);
   try {
+    if ($('n-grade').value === 'closer' && !isAdmin()) return toast('Seul un admin peut créer un closer', true);
     const r = await createStudent({ name, email, pass, grade: $('n-grade').value, ca: val('n-revenue'), joinedAt: $('n-joined').value });
     ['n-name', 'n-email', 'n-pass', 'n-revenue', 'n-joined'].forEach(i => { $(i).value = ''; });
     showCredentials(name, email, r.password);
@@ -983,8 +984,13 @@ async function addEleve() {
 }
 function renderAdminEleves() {
   const st = students().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const team = list(S.users).filter(u => u.grade === 'closer').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const teamCard = `<div class="card"><div class="card-title">Équipe sales (closers)</div>${team.length ? team.map(u => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;">
+      <div><strong>${esc(u.name)}</strong> <span style="color:var(--muted);">${esc(u.email || '')}</span>${u.suspended ? ' <span class="status-pill sp-rejected">Accès retiré</span>' : ''}</div>
+      <button class="btn ${u.suspended ? 'btn-green' : 'btn-ghost'} btn-sm" onclick="updUser('${u.id}',{suspended:${!u.suspended}})">${u.suspended ? 'Redonner l\'accès' : 'Retirer l\'accès'}</button></div>`).join('')
+    : '<div style="font-size:13px;color:var(--muted);">Aucun closer. Crée un compte avec le grade « Closer / équipe sales » ci-dessus : il verra les ventes, l\'onboarding et les paiements, sans les contenus élèves.</div>'}</div>`;
   const invites = list(S.invites).filter(i => !i.used).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  $('eleves-container').innerHTML = `
+  $('eleves-container').innerHTML = teamCard + `
     <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><span> Liens d'invitation</span>
       <span style="display:flex;gap:6px;flex-wrap:wrap;">${STUDENT_GRADES.map(g => `<button class="btn btn-ghost btn-sm" onclick="createInvite('${g}')">+ ${esc(GLABEL[g].split(' ')[0])}</button>`).join('')}</span></div>
       ${invites.length ? invites.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;">
