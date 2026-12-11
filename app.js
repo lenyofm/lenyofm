@@ -28,7 +28,7 @@ const db = getDatabase(app);
 
 // ══════════════ CONSTANTES ══════════════
 const GL = { admin: 99, closer: 50, elite: 3, pro: 2, starter: 1 };
-const GLABEL = { admin: 'Admin', closer: 'Closer', elite: 'Elite — 8k', pro: 'Pro — 3k', starter: 'Starter — 1k' };
+const GLABEL = { admin: 'Admin', closer: 'Closer', elite: 'Elite', pro: 'Pro', starter: 'Starter' };
 const STUDENT_GRADES = ['elite', 'pro', 'starter'];
 const DEFAULT_QUOTA = { elite: 2, pro: 0, starter: 0 };
 const TZ = {
@@ -547,12 +547,15 @@ async function saveMetric() {
 
 // ══════════════ CALENDRIER ══════════════
 function calMove(d) { calCursor.setMonth(calCursor.getMonth() + d); renderCalendar(); icons(); }
+// Calls 1-1 : illimités en Elite, 1 toutes les 3 semaines pour les autres offres
+const CALL_GAP_DAYS = 21;
 function quotaInfo(uid = ME.id) {
   const u = uid === ME.id ? ME : S.users[uid] || {};
-  const quota = Number(u.callQuota ?? DEFAULT_QUOTA[u.grade] ?? 0);
-  const m = todayStr().slice(0, 7);
-  const used = list(S.requests[uid]).filter(r => r.status !== 'rejected' && (r.createdMonth || '') === m).length;
-  return { quota, used, left: Math.max(0, quota - used) };
+  if (u.grade === 'elite') return { unlimited: true, ok: true, label: 'Illimité (Elite)' };
+  const last = list(S.requests[uid]).filter(r => r.status !== 'rejected').map(r => r.createdAt || 0).sort((a, b) => b - a)[0];
+  const next = last ? new Date(last + CALL_GAP_DAYS * 86400000) : null;
+  const ok = !next || next <= new Date();
+  return { unlimited: false, ok, next, label: ok ? '1 call toutes les 3 semaines · disponible' : `Prochain call possible le ${next.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` };
 }
 function renderCalendar() {
   const y = calCursor.getFullYear(), mo = calCursor.getMonth();
@@ -576,12 +579,10 @@ function renderCalendar() {
   const calls = upcomingCalls();
   $('cal-official-list').innerHTML = calls.length ? calls.map(c => callItem(c)).join('') : empty('Aucun call groupé programmé', 'calendar');
 
-  const elite = level(ME.grade) >= 3;
-  const qi = quotaInfo();
-  $('cal-quota-badge').textContent = elite && !isStaff() ? `${qi.used}/${qi.quota} ce mois-ci` : '';
-  $('cal-desc').textContent = elite && !isStaff() ? 'Clique sur un jour pour demander un call 1-1' : 'Consulte le planning des calls';
+  const qi = isStaff() ? null : quotaInfo();
+  $('cal-quota-badge').textContent = qi ? qi.label : '';
+  $('cal-desc').textContent = isStaff() ? 'Consulte le planning des calls' : 'Clique sur un jour pour demander un call 1-1';
   if (isStaff()) { $('cal-reqs').innerHTML = `<div style="font-size:13px;color:var(--muted);">Les demandes des élèves se gèrent dans <a href="#admin-requests" onclick="nav('admin-requests');return false;" style="color:var(--cyan)">Demandes calls</a>.</div>`; return; }
-  if (!elite) { $('cal-reqs').innerHTML = lockBox('Calls 1-1 réservés à l\'offre Elite', 'Tu as accès à tous les calls groupés ci-dessus.'); return; }
   const mine = list(S.requests[ME.id]).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   $('cal-reqs').innerHTML = mine.length ? mine.map(r => reqItem(r, false)).join('') : empty('Aucune demande — clique sur un jour du calendrier', 'calendar-plus');
 }
@@ -615,12 +616,12 @@ function reqItem(r, adminView) {
     ${actions}</div>`;
 }
 function calClick(ds) {
-  if (isStaff() || level(ME.grade) < 3) return;
+  if (isStaff()) return;
   if (ds < todayStr()) return toast('Choisis une date à venir');
   if (isExpired(ME)) return toast('Ton accès a expiré', true);
   const qi = quotaInfo();
-  if (qi.left <= 0) return toast(`Tu as utilisé tes ${qi.quota} calls 1-1 ce mois-ci`, true);
-  modal(`<div class="modal-title">Demander un call 1-1</div><div class="modal-sub" style="margin-bottom:16px;">${esc(fmtDate(ds))} · il te reste ${qi.left} call(s) ce mois-ci</div>
+  if (!qi.ok) return toast(`${qi.label} (offre ${GLABEL[ME.grade].split(' ')[0]} : 1 call toutes les 3 semaines, illimité en Elite)`, true);
+  modal(`<div class="modal-title">Demander un call 1-1</div><div class="modal-sub" style="margin-bottom:16px;">${esc(fmtDate(ds))} · ${qi.unlimited ? 'calls illimités avec Elite' : 'ton offre inclut 1 call toutes les 3 semaines'}</div>
     <div class="form-row col2"><div class="fg"><label class="form-label">Heure</label><input class="form-input" id="rq-time" type="time" value="14:00"></div>
     <div class="fg"><label class="form-label">Ton fuseau</label><select class="form-select" id="rq-tz">${Object.entries(TZ).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
     <div id="rq-conv" style="font-size:12px;color:var(--muted);margin:-4px 0 12px;"></div>
@@ -852,7 +853,7 @@ function renderAdminPanel() {
         <div class="fg"><label class="form-label">Accès jusqu'au</label><input class="form-input" type="date" value="${esc(u.expiresAt || '')}" onchange="updUser('${u.id}',{expiresAt:this.value})"></div>
       </div>
       <div class="form-row col3">
-        <div class="fg"><label class="form-label">Calls 1-1 / mois</label><input class="form-input" type="number" min="0" value="${esc(u.callQuota ?? DEFAULT_QUOTA[u.grade] ?? 0)}" onchange="updUser('${u.id}',{callQuota:Number(this.value)||0})"></div>
+        <div class="fg"><label class="form-label">Calls 1-1</label><div style="padding:11px 0;font-size:13.5px;">${esc(quotaInfo(u.id).label)}</div></div>
         <div class="fg"><label class="form-label">Tâches</label><div style="padding:11px 0;font-size:13.5px;">${done}/${todos.length} terminées</div></div>
         <div class="fg"><label class="form-label">Paiement</label><div style="padding:11px 0;font-size:13.5px;">${p ? `${esc(money(p.paid))} / ${esc(money(p.total))}` : '—'}</div></div>
       </div>
@@ -1227,7 +1228,7 @@ const RENDER = {
 const TOUR = [
   { icon: 'hand', label: 'Bienvenue', title: 'Ton espace accompagnement', body: 'Tout ce dont tu as besoin pour construire ton agence OFM est ici. Petit tour rapide en 30 secondes.' },
   { icon: 'list-checks', label: 'Dashboard', title: 'Tes tâches et tes chiffres', body: 'Ajoute tes tâches, coche-les au fur et à mesure, et mets à jour ton <strong>CA, tes modèles et tes chatteurs</strong> chaque semaine. Leny peut aussi t\'assigner des tâches.' },
-  { icon: 'calendar', label: 'Calendrier', title: 'Les calls', body: 'Retrouve les <strong>calls groupés</strong> avec leur lien. En Elite, clique sur un jour pour demander un <strong>call 1-1</strong>.' },
+  { icon: 'calendar', label: 'Calendrier', title: 'Les calls', body: 'Retrouve les <strong>calls groupés</strong> avec leur lien, et clique sur un jour pour demander un <strong>call 1-1</strong> : illimité en Elite, 1 toutes les 3 semaines en Pro et Starter.' },
   { icon: 'play-circle', label: 'Contenu', title: 'Rediffusions et SOP', body: 'Tous les replays des calls et les <strong>procédures</strong> (vidéos, PDF, textes) classées par thème.' },
   { icon: 'trophy', label: 'Communauté', title: 'Mur des victoires', body: 'Partage chaque résultat (premier client, palier de CA, modèle signée) et encourage les autres avec un.' },
   { icon: 'message-circle', label: 'Support', title: 'Demandes Loom', body: 'Bloqué sur un point ? Pose ta question, Leny te répond <strong>en vidéo</strong>. Tu es notifié dès que c\'est prêt.' }
