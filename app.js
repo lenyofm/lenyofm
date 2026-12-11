@@ -439,9 +439,40 @@ function callItem(c, extra = '') {
     <div class="call-info"><div class="call-title">${esc(c.title)}</div><div class="call-time">${esc(fmtDate(c.date))} · ${esc(c.time || '')}</div></div>
     ${link ? `<a class="btn btn-ghost btn-sm" href="${link}" target="_blank" rel="noopener">Rejoindre</a>` : ''}${extra}</div>`;
 }
+
+// ── Lecteur intégré (YouTube, Loom, Vimeo, Drive, Fathom) ──
+function embedUrl(raw) {
+  let u; try { u = new URL(String(raw || '').trim()); } catch (e) { return ''; }
+  const h = u.hostname.replace(/^www\./, ''), p = u.pathname;
+  let m;
+  if (h === 'youtu.be') return `https://www.youtube-nocookie.com/embed/${p.slice(1).split('/')[0]}?rel=0`;
+  if (h.endsWith('youtube.com')) {
+    const id = u.searchParams.get('v') || ((m = p.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)) && m[1]);
+    return id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0` : '';
+  }
+  if (h.endsWith('loom.com') && (m = p.match(/\/(?:share|embed)\/([\w-]+)/))) return `https://www.loom.com/embed/${m[1]}`;
+  if (h === 'vimeo.com' && (m = p.match(/^\/(\d+)(?:\/(\w+))?/))) return `https://player.vimeo.com/video/${m[1]}${m[2] ? '?h=' + m[2] : ''}`;
+  if (h === 'player.vimeo.com') return u.href;
+  if (h === 'drive.google.com' && (m = p.match(/\/file\/d\/([\w-]+)/))) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  if (h === 'drive.google.com' && u.searchParams.get('id')) return `https://drive.google.com/file/d/${u.searchParams.get('id')}/preview`;
+  if (h === 'docs.google.com' && (m = p.match(/^\/(document|presentation|spreadsheets)\/d\/([\w-]+)/))) return `https://docs.google.com/${m[1]}/d/${m[2]}/preview`;
+  if (h.endsWith('fathom.video') && (m = p.match(/\/(?:share|embed)\/([\w-]+)/))) return `https://fathom.video/embed/${m[1]}`;
+  return '';
+}
+function playVid(el) { openPlayer(el.dataset.url, el.dataset.title, el.dataset.doc === '1'); }
+function openPlayer(url, title, doc = false) {
+  const link = safeUrl(url); if (!link) return;
+  const src = embedUrl(url);
+  if (!src) { window.open(String(url).trim(), '_blank', 'noopener'); return; }
+  const o = modal(`<div class="modal-title">${esc(title || '')}</div>
+    <div class="player ${doc ? 'player-doc' : ''}"><iframe src="${esc(src)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <a class="player-ext" href="${link}" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a>`, { wide: true });
+  o.querySelector('.modal').classList.add('modal-player');
+}
+const vidAttrs = (url, title, doc) => `data-url="${esc(url || '')}" data-title="${esc(title || '')}" data-doc="${doc ? 1 : 0}" onclick="playVid(this)"`;
 function videoItem(v, extra = '') {
   const url = safeUrl(v.url);
-  return `<div class="video-item" ${url ? `onclick="window.open('${url}','_blank','noopener')"` : ''} style="cursor:${url ? 'pointer' : 'default'}">
+  return `<div class="video-item" ${url ? vidAttrs(v.url, v.title) : ''} style="cursor:${url ? 'pointer' : 'default'}">
     <div class="video-thumb"><i data-lucide="play"></i></div>
     <div class="video-info"><div class="video-title">${esc(v.title)}</div><div class="video-meta">${esc(fmtDate(v.date))} ${v.note ? '· ' + esc(v.note) : ''} ${v.access ? gradeTag(v.access) : ''}</div></div>${extra}</div>`;
 }
@@ -667,7 +698,7 @@ function sopOpen(id) {
   if (s.type === 'text') {
     modal(`<div class="modal-title">${esc(s.title)}</div><div class="modal-sub" style="margin-bottom:14px;">${esc(s.cat || '')}</div><div style="white-space:pre-wrap;line-height:1.7;font-size:14px;">${esc(s.text)}</div>`, { wide: true });
   } else {
-    const u = safeUrl(s.url); if (u) window.open(s.url, '_blank', 'noopener');
+    openPlayer(s.url, s.title, s.type === 'pdf');
   }
 }
 function renderSop() {
@@ -716,7 +747,7 @@ function renderLooms() {
   if (isStaff()) { $('looms-list').innerHTML = '<div style="font-size:13px;color:var(--muted);">Les demandes des élèves se gèrent dans « Répondre looms ».</div>'; return; }
   $('looms-list').innerHTML = mine.length ? mine.map(l => `<div class="loom-item"><div class="loom-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:11px;color:var(--muted);">${esc(fmtAgo(l.createdAt))}</span>${pill(l.status)}</div>
     <div class="loom-q" style="margin-top:8px;">${esc(l.question)}</div>
-    ${l.status === 'done' && safeUrl(l.loomUrl) ? `<div class="loom-reply" style="margin-top:10px;"> <a href="${safeUrl(l.loomUrl)}" target="_blank" rel="noopener">Voir la réponse vidéo</a>${l.note ? ' — ' + esc(l.note) : ''}</div>` : ''}</div>`).join('')
+    ${l.status === 'done' && safeUrl(l.loomUrl) ? `<div class="loom-reply" style="margin-top:10px;"> <span role="button" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px;" ${vidAttrs(l.loomUrl, 'Réponse de Leny')}>Voir la réponse vidéo</span>${l.note ? ' — ' + esc(l.note) : ''}</div>` : ''}</div>`).join('')
     : empty('Aucune demande pour le moment', 'video');
 }
 async function submitLoom() {
@@ -1280,6 +1311,7 @@ function particles() {
 
 // ══════════════ EXPORT VERS LE HTML (onclick) ══════════════
 Object.assign(window, {
+  playVid, openPlayer,
   loginWith, forgotPassword, logout, registerInvite, showLoginFromInvite, nav, toggleTheme,
   addTodo, toggleTodo, delTodo, selectPrio, openMetricModal, saveMetric,
   calMove, calClick, cancelRequest, answerCounter, decideRequest, openCounter, openMeetLink,

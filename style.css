@@ -543,3 +543,11 @@ body { font-size: 15px; letter-spacing: -0.005em; }
   #admin-kpi-row .stat-card:nth-child(2n), #closer-kpis .stat-card:nth-child(2n) { border-left: 1px solid var(--line); padding-left: 14px !important; }
   #admin-kpi-row .stat-card:nth-child(3), #closer-kpis .stat-card:nth-child(3) { border-left: 0; }
 }
+
+/* ── Lecteur intégré ── */
+.modal.modal-player { width: 1000px !important; padding: 22px; }
+.player { position: relative; margin-top: 16px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+.player.player-doc { aspect-ratio: auto; height: 72vh; background: #fff; }
+.player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.player-ext { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.player-ext:hover { color: var(--text); }
