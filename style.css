@@ -551,3 +551,29 @@ body { font-size: 15px; letter-spacing: -0.005em; }
 .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .player-ext { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .player-ext:hover { color: var(--text); }
+
+/* ── Photos du mur des victoires ── */
+.wp-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.wp-previews { display: contents; }
+.wp-thumb { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.wp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wp-thumb button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(5,15,27,.85); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+.wp-add { width: 84px; height: 84px; border-radius: 10px; border: 1px dashed rgba(233,237,242,.28); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.wp-add:hover { border-color: var(--silver); color: var(--text); }
+.wp-add svg { width: 20px; height: 20px; }
+.win-photos { display: grid; gap: 6px; margin-top: 12px; max-width: 560px; border-radius: 12px; overflow: hidden; }
+.win-photos.n1 { grid-template-columns: 1fr; }
+.win-photos.n2, .win-photos.n4 { grid-template-columns: 1fr 1fr; }
+.win-photos.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.win-photos.n3 > :first-child { grid-row: span 2; }
+.win-photos > * { display: block; padding: 0; border: 0; background: rgba(233,237,242,.05); cursor: zoom-in; min-height: 120px; aspect-ratio: 4 / 3; overflow: hidden; }
+.win-photos.n1 > * { aspect-ratio: auto; max-height: 420px; }
+.win-photos.n3 { height: 380px; }
+.win-photos.n3 > * { aspect-ratio: auto; min-height: 0; height: 100%; }
+@media (max-width: 700px) { .win-photos.n3 { height: 260px; } }
+.win-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.win-photos.n1 img { object-fit: contain; max-height: 420px; background: #030a13; }
+.win-photos.loading > span { animation: wpPulse 1.2s ease-in-out infinite alternate; }
+@keyframes wpPulse { from { opacity: .4; } to { opacity: 1; } }
+.lightbox img { display: block; max-width: 100%; max-height: 78vh; margin: 0 auto; border-radius: 10px; }
+.lb-nav { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 14px; font-size: 13px; color: var(--muted); }

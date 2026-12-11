@@ -1205,15 +1205,88 @@ function renderOnboarding() {
 
 // ══════════════ MUR DES VICTOIRES ══════════════
 const WIN_CAT = { ca: ['trending-up', 'Palier de CA'], model: ['handshake', 'Modèle signée'], team: ['users', 'Équipe'], first: ['flag', 'Premier résultat'], other: ['award', 'Victoire'] };
+// Photos : compressées dans le navigateur (JPEG ~1280px), stockées à part dans winImages/{id}/{i}
+const WIN_MAX_PHOTOS = 4;
+let winPhotos = [];
+const winPhotoCache = {};
+function compressImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let max = 1400, q = 0.8, out = '';
+      for (let k = 0; k < 6; k++) {
+        const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 300000) break;
+        max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.05);
+      }
+      out.length < 380000 ? res(out) : rej(new Error('Image trop lourde'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Format d\'image non pris en charge')); };
+    img.src = url;
+  });
+}
+async function addWinPhotos(input) {
+  const files = [...(input.files || [])].filter(f => f.type.startsWith('image/'));
+  input.value = '';
+  for (const f of files) {
+    if (winPhotos.length >= WIN_MAX_PHOTOS) { toast(`${WIN_MAX_PHOTOS} photos maximum`, true); break; }
+    try { winPhotos.push(await compressImage(f)); } catch (e) { toast(e.message, true); }
+  }
+  renderWinPhotoPicker();
+}
+function removeWinPhoto(i) { winPhotos.splice(i, 1); renderWinPhotoPicker(); }
+function renderWinPhotoPicker() {
+  const box = $('win-photo-previews'); if (!box) return;
+  box.innerHTML = winPhotos.map((p, i) => `<div class="wp-thumb"><img src="${p}" alt=""><button type="button" onclick="removeWinPhoto(${i})" aria-label="Retirer la photo">×</button></div>`).join('');
+  $('win-photo-btn').classList.toggle('hidden', winPhotos.length >= WIN_MAX_PHOTOS);
+}
 async function postWin() {
   const title = val('win-title');
   if (!title) return toast('Écris ta victoire', true);
+  const photos = [...winPhotos];
   const w = { uid: ME.id, name: ME.name || 'Élève', grade: ME.grade, cat: $('win-cat').value, title: title.slice(0, 120), text: $('win-text').value.trim().slice(0, 1500), amount: Number(val('win-amount')) || 0, createdAt: Date.now() };
+  if (photos.length) w.photos = photos.length;
+  const btn = $('win-post-btn'); if (btn) { btn.disabled = true; btn.textContent = photos.length ? 'Envoi des photos…' : 'Publication…'; }
   const ok = await safe(async () => {
-    await W.push('wins', w);
+    const r = await W.push('wins', w);
+    if (photos.length) {
+      await Promise.all(photos.map((p, i) => W.set(`winImages/${r.key}/${i}`, p)));
+      winPhotoCache[r.key] = photos;
+    }
     if (!isAdmin()) await notifyAdmins('Nouvelle victoire', `${w.name} : ${w.title}`);
   }, 'Victoire publiée');
-  if (ok) ['win-title', 'win-text', 'win-amount'].forEach(i => { $(i).value = ''; });
+  if (btn) { btn.disabled = false; btn.textContent = 'Publier'; }
+  if (ok) { ['win-title', 'win-text', 'win-amount'].forEach(i => { $(i).value = ''; }); winPhotos = []; renderWinPhotoPicker(); }
+}
+function delWin(id) {
+  confirmBox('Supprimer ?', 'Supprimer cette victoire définitivement ?', 'Supprimer', () => safe(async () => {
+    const n = S.wins[id]?.photos || 0;
+    await Promise.all(Array.from({ length: n }, (_, i) => W.remove(`winImages/${id}/${i}`)));
+    await W.remove(`wins/${id}`);
+  }, 'Supprimé'));
+}
+async function loadWinPhotos() {
+  document.querySelectorAll('.win-photos[data-win]').forEach(async el => {
+    const id = el.dataset.win;
+    if (!winPhotoCache[id]) {
+      try { const v = await W.get(`winImages/${id}`); winPhotoCache[id] = v ? Object.keys(v).sort().map(k => v[k]).filter(x => typeof x === 'string' && x.startsWith('data:image/')) : []; }
+      catch (e) { winPhotoCache[id] = []; }
+    }
+    const ph = winPhotoCache[id];
+    if (!ph.length) { el.remove(); return; }
+    el.className = `win-photos n${Math.min(ph.length, 4)}`;
+    el.innerHTML = ph.map((p, i) => `<button type="button" onclick="openWinPhoto('${id}',${i})"><img src="${p}" alt="Photo de la victoire" loading="lazy"></button>`).join('');
+  });
+}
+function openWinPhoto(id, i) {
+  const ph = winPhotoCache[id] || []; if (!ph[i]) return;
+  const o = modal(`<div class="lightbox"><img src="${ph[i]}" alt="">${ph.length > 1 ? `<div class="lb-nav"><button class="btn btn-ghost btn-sm" onclick="openWinPhoto('${id}',${(i - 1 + ph.length) % ph.length})">Précédente</button><span>${i + 1} / ${ph.length}</span><button class="btn btn-ghost btn-sm" onclick="openWinPhoto('${id}',${(i + 1) % ph.length})">Suivante</button></div>` : ''}</div>`, { wide: true });
+  o.querySelector('.modal').classList.add('modal-player');
 }
 function likeWin(id) {
   const w = S.wins[id]; if (!w) return;
@@ -1244,13 +1317,16 @@ function renderWins() {
           <div style="font-size:17px;font-weight:700;line-height:1.35;">${esc(w.title)}</div>
           ${w.amount ? `<div style="font-size:22px;font-weight:600;letter-spacing:-.5px;color:var(--white);margin-top:6px;white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(money(w.amount))}</div>` : ''}
           ${w.text ? `<div style="font-size:13.5px;color:var(--muted);line-height:1.65;margin-top:8px;white-space:pre-wrap;">${esc(w.text)}</div>` : ''}
+          ${w.photos ? `<div class="win-photos loading n${Math.min(w.photos, 4)}" data-win="${w.id}">${'<span></span>'.repeat(Math.min(w.photos, 4))}</div>` : ''}
           <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
             <button class="btn btn-ghost btn-sm" style="${mine ? 'border-color:var(--silver);color:var(--white)' : 'color:var(--muted)'}" onclick="likeWin('${w.id}')" aria-label="Applaudir"><i data-lucide="flame" style="width:15px;height:15px"></i> ${n || ''}</button>
-            ${canDel ? `<button class="btn btn-ghost btn-sm" onclick="delItem('wins/${w.id}','cette victoire')">Supprimer</button>` : ''}
+            ${canDel ? `<button class="btn btn-ghost btn-sm" onclick="delWin('${w.id}')">Supprimer</button>` : ''}
           </div></div></div></div>`;
   };
   $('wins-list').innerHTML = (winFilter === 'all' && top && cnt(top) > 0 ? card(top, true) : '') +
     (shown.length ? shown.filter(w => !(winFilter === 'all' && top && cnt(top) > 0 && w.id === top.id)).map(w => card(w, false)).join('') : empty('Aucune victoire ici pour le moment. Sois le premier à partager la tienne.', 'trophy'));
+  loadWinPhotos();
+  renderWinPhotoPicker();
 }
 
 // ══════════════ RENDU PAR PAGE ══════════════
@@ -1317,7 +1393,7 @@ function particles() {
 
 // ══════════════ EXPORT VERS LE HTML (onclick) ══════════════
 Object.assign(window, {
-  playVid, openPlayer,
+  playVid, openPlayer, addWinPhotos, removeWinPhoto, delWin, openWinPhoto,
   loginWith, forgotPassword, logout, registerInvite, showLoginFromInvite, nav, toggleTheme,
   addTodo, toggleTodo, delTodo, selectPrio, openMetricModal, saveMetric,
   calMove, calClick, cancelRequest, answerCounter, decideRequest, openCounter, openMeetLink,

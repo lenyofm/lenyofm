@@ -342,7 +342,10 @@
         </div>
         <div class="fg"><label class="form-label">Ta victoire</label><input class="form-input" id="win-title" maxlength="120" placeholder="ex : Premier mois à 5k avec ma 2e modèle" /></div>
         <div class="fg"><label class="form-label">Raconte (optionnel)</label><textarea class="form-textarea" id="win-text" maxlength="1500" placeholder="Ce qui a marché, ce que tu as appris..."></textarea></div>
-        <button class="btn btn-cyan" onclick="postWin()">Publier</button>
+        <div class="fg"><label class="form-label">Photos (optionnel, 4 max) : capture de tes revenus, ton équipe, ta modèle...</label>
+          <div class="wp-row"><div id="win-photo-previews" class="wp-previews"></div>
+            <label class="wp-add" id="win-photo-btn"><input type="file" accept="image/*" multiple onchange="addWinPhotos(this)" hidden><i data-lucide="image-plus"></i><span>Ajouter</span></label></div></div>
+        <button class="btn btn-cyan" id="win-post-btn" onclick="postWin()">Publier</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="win-filters"></div>
       <div id="wins-list"></div>

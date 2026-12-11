@@ -116,12 +116,21 @@
       ".read": "auth != null",
       "$id": {
         ".write": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || (!data.exists() && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && !newData.exists()))",
-        ".validate": "newData.hasChildren(['uid', 'name', 'title', 'createdAt']) && newData.child('title').isString() && newData.child('title').val().length <= 120",
+        ".validate": "newData.hasChildren(['uid', 'name', 'title', 'createdAt']) && newData.child('title').isString() && newData.child('title').val().length <= 120 && (!newData.child('photos').exists() || (newData.child('photos').isNumber() && newData.child('photos').val() >= 1 && newData.child('photos').val() <= 4))",
         "likes": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "newData.val() === true"
           }
+        }
+      }
+    },
+    "winImages": {
+      ".read": "auth != null",
+      "$id": {
+        "$i": {
+          ".write": "auth != null && (root.child('users/' + auth.uid + '/grade').val() === 'admin' || (!data.exists() && root.child('wins/' + $id + '/uid').val() === auth.uid) || (!newData.exists() && root.child('wins/' + $id + '/uid').val() === auth.uid))",
+          ".validate": "$i.matches(/^[0-3]$/) && newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length < 400000"
         }
       }
     }
