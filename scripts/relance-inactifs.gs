@@ -5,7 +5,7 @@
  * Lecture seule sur Firebase (rôle Lecteur), aucun mot de passe ni clé dans ce fichier.
  */
 const DB_URL = 'https://lenyofm-platform-default-rtdb.europe-west1.firebasedatabase.app';
-const SITE_URL = 'https://lenyofm.github.io/lenyofm/';
+const SITE_URL = 'https://lenyofm.app/';
 const SENDER_NAME = 'LenyOFM Accompagnement';
 const PALIERS = [7, 14, 30]; // jours d'inactivité qui déclenchent un email
 
