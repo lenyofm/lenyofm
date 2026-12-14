@@ -128,7 +128,7 @@ function modal(html, { wide = false } = {}) {
   closeModal();
   const o = document.createElement('div');
   o.className = 'modal-overlay'; o.id = 'modal-root';
-  o.innerHTML = `<div class="modal" style="${wide ? 'width:640px;' : ''}max-height:90vh;overflow-y:auto;"><button class="modal-close" onclick="closeModal()" aria-label="Fermer"></button>${html}</div>`;
+  o.innerHTML = `<div class="modal" style="${wide ? 'width:640px;' : ''}max-height:90vh;overflow-y:auto;"><button class="modal-close" onclick="closeModal()" aria-label="Fermer"><i data-lucide="x"></i></button>${html}</div>`;
   o.addEventListener('click', e => { if (e.target === o) closeModal(); });
   document.body.appendChild(o);
   icons();
@@ -890,6 +890,7 @@ function renderAdminPanel() {
       </div>
       <div class="fg"><label class="form-label">Notes privées</label><input class="form-input" value="${esc(u.notes || '')}" placeholder="Visible uniquement par l'équipe" onchange="updUser('${u.id}',{notes:this.value})"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan btn-sm" onclick="editStudent('${u.id}')">Modifier les infos</button>
         <button class="btn btn-ghost btn-sm" onclick="openAssignTodo('${u.id}')">+ Assigner une tâche</button>
         <button class="btn btn-ghost btn-sm" onclick="openNotifyUser('${u.id}')">Envoyer une notification</button>
         <button class="btn btn-ghost btn-sm" onclick="resetUserPass('${u.id}')">Email nouveau mot de passe</button>
@@ -897,6 +898,37 @@ function renderAdminPanel() {
         <button class="btn btn-red btn-sm" onclick="deleteStudent('${u.id}')">Supprimer</button>
       </div></div>`;
   }).join('') : empty(students().length ? 'Aucun élève ne correspond' : 'Aucun élève pour le moment — clique sur « Créer un élève »', 'users');
+}
+function editStudent(uid) {
+  const u = S.users[uid]; if (!u) return;
+  const grades = u.grade === 'closer' ? ['closer'] : STUDENT_GRADES;
+  modal(`<div class="modal-title">Modifier ${esc(u.name || 'l\'élève')}</div><div class="modal-sub" style="margin-bottom:16px;">${esc(u.email || '')}</div>
+    <div class="form-row col2">
+      <div class="fg"><label class="form-label">Prénom / nom</label><input class="form-input" id="es-name" maxlength="60" value="${esc(u.name || '')}"></div>
+      <div class="fg"><label class="form-label">Offre</label><select class="form-select" id="es-grade">${grades.map(x => `<option value="${x}" ${x === u.grade ? 'selected' : ''}>${esc(GLABEL[x])}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-row col2">
+      <div class="fg"><label class="form-label">Date d'arrivée</label><input class="form-input" type="date" autocomplete="off" id="es-joined" value="${esc(u.joinedAt || '')}"></div>
+      <div class="fg"><label class="form-label">CA / mois ($)</label><input class="form-input" type="number" min="0" id="es-ca" value="${esc(u.ca || 0)}"></div>
+    </div>
+    <div class="fg"><label class="form-label">Fin de l'accompagnement</label>
+      <input class="form-input" type="date" autocomplete="off" id="es-exp" value="${esc(u.expiresAt || '')}">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="es-noexp" ${u.expiresAt ? '' : 'checked'}> Pas de date de fin (accès illimité)</label></div>
+    <div class="fg"><label class="form-label">Notes privées</label><textarea class="form-textarea" id="es-notes" placeholder="Visible uniquement par l'équipe">${esc(u.notes || '')}</textarea></div>
+    <div class="modal-sub" style="margin-bottom:14px;">L'email de connexion ne peut pas être changé ici : en cas de changement, crée un nouveau compte.</div>
+    <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:10px;"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button><button class="btn btn-cyan" id="es-ok">Enregistrer</button></div>`);
+  const exp = $('es-exp'), no = $('es-noexp');
+  const sync = () => { exp.style.opacity = no.checked ? .5 : 1; };
+  no.onchange = () => { if (no.checked) exp.value = ''; sync(); };
+  exp.oninput = exp.onchange = () => { if (exp.value) { no.checked = false; sync(); } };
+  sync();
+  $('es-ok').onclick = async () => {
+    const name = $('es-name').value.trim();
+    if (!name) return toast('Le nom est obligatoire', true);
+    const data = { name, grade: $('es-grade').value, joinedAt: $('es-joined').value || u.joinedAt || todayStr(), ca: Number($('es-ca').value) || 0, expiresAt: no.checked ? '' : exp.value, notes: $('es-notes').value.trim().slice(0, 2000) };
+    if (!no.checked && !data.expiresAt) return toast('Choisis une date de fin, ou coche « Pas de date de fin »', true);
+    if (await safe(() => W.update(`users/${uid}`, data), 'Infos enregistrées')) closeModal();
+  };
 }
 function updUser(uid, data) { safe(() => W.update(`users/${uid}`, data), 'Enregistré'); }
 function resetUserPass(uid) {
@@ -987,7 +1019,7 @@ function renderAdminEleves() {
   const team = list(S.users).filter(u => u.grade === 'closer').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const teamCard = `<div class="card"><div class="card-title">Équipe sales (closers)</div>${team.length ? team.map(u => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;">
       <div><strong>${esc(u.name)}</strong> <span style="color:var(--muted);">${esc(u.email || '')}</span>${u.suspended ? ' <span class="status-pill sp-rejected">Accès retiré</span>' : ''}</div>
-      <button class="btn ${u.suspended ? 'btn-green' : 'btn-ghost'} btn-sm" onclick="updUser('${u.id}',{suspended:${!u.suspended}})">${u.suspended ? 'Redonner l\'accès' : 'Retirer l\'accès'}</button></div>`).join('')
+      <span style="display:flex;gap:6px;"><button class="btn btn-ghost btn-sm" onclick="editStudent('${u.id}')">Modifier</button><button class="btn ${u.suspended ? 'btn-green' : 'btn-ghost'} btn-sm" onclick="updUser('${u.id}',{suspended:${!u.suspended}})">${u.suspended ? 'Redonner l\'accès' : 'Retirer l\'accès'}</button></span></div>`).join('')
     : '<div style="font-size:13px;color:var(--muted);">Aucun closer. Crée un compte avec le grade « Closer / équipe sales » ci-dessus : il verra les ventes, l\'onboarding et les paiements, sans les contenus élèves.</div>'}</div>`;
   const invites = list(S.invites).filter(i => !i.used).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   $('eleves-container').innerHTML = teamCard + `
@@ -998,8 +1030,8 @@ function renderAdminEleves() {
         <span style="display:flex;gap:6px;"><input id="il-${i.id}" value="${esc(SITE_URL + '#invite-' + i.id)}" readonly style="position:absolute;left:-9999px;"><button class="btn btn-ghost btn-sm" onclick="copyText('il-${i.id}')">Copier</button><button class="btn btn-red btn-sm" onclick="delItem('invites/${i.id}','ce lien')"></button></span></div>`).join('')
         : '<div style="font-size:13px;color:var(--muted);">Génère un lien et envoie-le à un nouvel élève : il crée son compte lui-même.</div>'}</div>
     <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span> Élèves (${st.length})</span><button class="btn btn-ghost btn-sm" onclick="openNotifyUser('*')">Notifier tout le monde</button></div>
-      ${st.length ? `<div class="scroll-x"><table class="tbl stack"><thead><tr><th>Élève</th><th>Offre</th><th>Arrivée</th><th style="text-align:right">CA</th><th>Statut</th></tr></thead><tbody>
-        ${st.map(u => `<tr><td><strong>${esc(u.name)}</strong><br><span style="font-size:11px;color:var(--muted);">${esc(u.email)}</span></td><td>${esc(GLABEL[u.grade])}</td><td style="white-space:nowrap;">${esc(fmtShort(u.joinedAt))}</td><td style="text-align:right;white-space:nowrap;">${esc(money(u.ca))}</td><td>${{ active: 'Actif', suspended: 'Suspendu', expired: 'Terminé' }[studentStatus(u)]}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun élève pour le moment', 'users')}</div>`;
+      ${st.length ? `<div class="scroll-x"><table class="tbl stack"><thead><tr><th>Élève</th><th>Offre</th><th>Arrivée</th><th style="text-align:right">CA</th><th>Statut</th><th></th></tr></thead><tbody>
+        ${st.map(u => `<tr><td><strong>${esc(u.name)}</strong><br><span style="font-size:11px;color:var(--muted);">${esc(u.email)}</span></td><td>${esc(GLABEL[u.grade])}</td><td style="white-space:nowrap;">${esc(fmtShort(u.joinedAt))}</td><td style="text-align:right;white-space:nowrap;">${esc(money(u.ca))}</td><td>${{ active: 'Actif', suspended: 'Suspendu', expired: 'Terminé' }[studentStatus(u)]}${u.expiresAt ? `<br><span style="font-size:11px;color:var(--muted);">fin ${esc(fmtShort(u.expiresAt))}</span>` : ''}</td><td style="text-align:right;"><button class="btn btn-ghost btn-sm" onclick="editStudent('${u.id}')">Modifier</button></td></tr>`).join('')}</tbody></table></div>` : empty('Aucun élève pour le moment', 'users')}</div>`;
 }
 
 // ══════════════ ADMIN : SUIVI TÂCHES ══════════════
@@ -1393,7 +1425,7 @@ function particles() {
 
 // ══════════════ EXPORT VERS LE HTML (onclick) ══════════════
 Object.assign(window, {
-  playVid, openPlayer, addWinPhotos, removeWinPhoto, delWin, openWinPhoto,
+  editStudent, playVid, openPlayer, addWinPhotos, removeWinPhoto, delWin, openWinPhoto,
   loginWith, forgotPassword, logout, registerInvite, showLoginFromInvite, nav, toggleTheme,
   addTodo, toggleTodo, delTodo, selectPrio, openMetricModal, saveMetric,
   calMove, calClick, cancelRequest, answerCounter, decideRequest, openCounter, openMeetLink,
